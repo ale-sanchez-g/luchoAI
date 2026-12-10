@@ -1,23 +1,23 @@
-import { SKILL_LEVELS } from './skill-levels';
-import { isPosition } from './positions';
+import {
+  DEFAULT_SESSION_MINUTES,
+  SKILL_LEVELS,
+  TEAM_MAX_AGE,
+  TEAM_MAX_ENTRY_LENGTH,
+  TEAM_MAX_GOALS,
+  TEAM_MAX_NAME_LENGTH,
+  TEAM_MAX_SQUAD,
+  TEAM_MIN_AGE,
+  TEAM_MIN_SQUAD,
+  isCoachExperience,
+  isEquipmentId,
+} from './team-profile';
 import { FREE_PLAN_LIMIT, FREE_QUESTION_LIMIT } from './free-key';
-import type {
-  PlayerProfile,
-  AIProviderConfig,
-  WellbeingCheckIn,
-  BalanceArea,
-  BestScores,
-  DecisionThemeId,
-  SavedPlan,
-  TrainingPlan,
-} from '@/types';
+import type { AIProviderConfig, SavedPlan, TeamProfile, TrainingPlan } from '@/types';
 
 export const STORAGE_KEYS = {
   API_KEY: 'luchoai_api_key',
-  PLAYER_PROFILE: 'luchoai_player_profile',
+  TEAM_PROFILE: 'luchoai_team_profile',
   PROVIDER_CONFIG: 'luchoai_provider_config',
-  WELLBEING_CHECKINS: 'luchoai_wellbeing_checkins',
-  GAME_SCORES: 'luchoai_game_scores',
   SAVED_PLANS: 'luchoai_saved_plans',
   FREE_QUESTIONS_USED: 'luchoai_free_questions_used',
   FREE_PLANS_USED: 'luchoai_free_plans_used',
@@ -32,39 +32,18 @@ const KEPT_ON_DELETE: readonly StorageKey[] = [
   STORAGE_KEYS.FREE_PLANS_USED,
 ];
 
-/** Every key that holds the player's own data. A new key is player data unless listed above. */
+// Keys from the version of LuchoAI that coached one child. They held a child's profile and
+// wellbeing check-ins, so they are removed on load and by "delete my data", never read.
+export const LEGACY_KEYS: readonly string[] = [
+  'luchoai_player_profile',
+  'luchoai_wellbeing_checkins',
+  'luchoai_game_scores',
+];
+
+/** Every key that holds the coach's own data. A new key is player data unless listed above. */
 export const PLAYER_DATA_KEYS: readonly StorageKey[] = Object.values(STORAGE_KEYS).filter(
   (key) => !KEPT_ON_DELETE.includes(key),
 );
-
-export const MAX_CHECKINS = 30;
-const MAX_MOOD_LEVEL = 5;
-const MAX_BALANCE_LEVEL = 3;
-
-// Check-in validation lives here rather than in lib/wellbeing.ts so that every page using
-// storage doesn't also bundle the wellbeing copy. The Record type makes the compiler flag
-// this list whenever a BalanceArea is added.
-const BALANCE_AREA_KEYS: Record<BalanceArea, true> = {
-  sleep: true,
-  football: true,
-  school: true,
-  people: true,
-  fun: true,
-};
-
-function isLevel(value: unknown, max: number): boolean {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= max;
-}
-
-function isCheckIn(value: unknown): value is WellbeingCheckIn {
-  if (typeof value !== 'object' || value === null) return false;
-  const c = value as Record<string, unknown>;
-  if (typeof c.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(c.date)) return false;
-  if (!isLevel(c.mood, MAX_MOOD_LEVEL) || typeof c.proudOf !== 'string') return false;
-  if (typeof c.balance !== 'object' || c.balance === null) return false;
-  const balance = c.balance as Record<string, unknown>;
-  return Object.keys(BALANCE_AREA_KEYS).every((area) => isLevel(balance[area], MAX_BALANCE_LEVEL));
-}
 
 export function getApiKey(): string | null {
   if (typeof window === 'undefined') return null;
@@ -109,43 +88,43 @@ export function clearProviderConfig(): void {
   localStorage.removeItem(STORAGE_KEYS.API_KEY);
 }
 
-export const PROFILE_MIN_AGE = 8;
-export const PROFILE_MAX_AGE = 18;
-export const PROFILE_MAX_NAME_LENGTH = 50;
-export const PROFILE_MAX_ENTRY_LENGTH = 500;
-export const PROFILE_MAX_ENTRIES = 5;
-
 function cleanEntries(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return value
     .filter((entry): entry is string => typeof entry === 'string')
-    .map((entry) => entry.trim().slice(0, PROFILE_MAX_ENTRY_LENGTH))
+    .map((entry) => entry.trim().slice(0, TEAM_MAX_ENTRY_LENGTH))
     .filter(Boolean)
-    .slice(0, PROFILE_MAX_ENTRIES);
+    .slice(0, TEAM_MAX_GOALS);
+}
+
+function clampWhole(value: unknown, min: number, max: number, fallback: number): number {
+  const n = typeof value === 'number' && Number.isFinite(value) ? Math.round(value) : fallback;
+  return Math.min(max, Math.max(min, n));
 }
 
 // The stored profile can come from an older version or be edited by hand, so rebuild it from
 // known-good fields instead of trusting its shape: a bad value must not blank the profile page.
-function normalizeProfile(value: unknown): PlayerProfile | null {
+function normalizeProfile(value: unknown): TeamProfile | null {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
   const p = value as Record<string, unknown>;
-  const age = typeof p.age === 'number' && Number.isFinite(p.age) ? Math.round(p.age) : 12;
   return {
-    name: typeof p.name === 'string' ? p.name.trim().slice(0, PROFILE_MAX_NAME_LENGTH) : '',
-    age: Math.min(PROFILE_MAX_AGE, Math.max(PROFILE_MIN_AGE, age)),
-    // An unknown position means we can't tell where they play, so try them all rather than guess.
-    position: isPosition(p.position) ? p.position : 'all-round',
-    ...(typeof p.exploring === 'boolean' && { exploring: p.exploring }),
-    ...((p.setupBy === 'player' || p.setupBy === 'parent') && { setupBy: p.setupBy }),
+    teamName:
+      typeof p.teamName === 'string' ? p.teamName.trim().slice(0, TEAM_MAX_NAME_LENGTH) : '',
+    age: clampWhole(p.age, TEAM_MIN_AGE, TEAM_MAX_AGE, 10),
+    squadSize: clampWhole(p.squadSize, TEAM_MIN_SQUAD, TEAM_MAX_SQUAD, 12),
     skillLevel: SKILL_LEVELS.find((lvl) => lvl === p.skillLevel) ?? 'beginner',
+    // A coach who did not say is treated as new to it: a plan too simple costs less than one
+    // that assumes knowledge they do not have.
+    coachExperience: isCoachExperience(p.coachExperience) ? p.coachExperience : 'first-time',
+    sessionMinutes: clampWhole(p.sessionMinutes, 20, 120, DEFAULT_SESSION_MINUTES),
+    equipment: Array.isArray(p.equipment) ? p.equipment.filter(isEquipmentId) : [],
     goals: cleanEntries(p.goals),
-    weaknesses: cleanEntries(p.weaknesses),
   };
 }
 
-export function getPlayerProfile(): PlayerProfile | null {
+export function getTeamProfile(): TeamProfile | null {
   if (typeof window === 'undefined') return null;
-  const raw = localStorage.getItem(STORAGE_KEYS.PLAYER_PROFILE);
+  const raw = localStorage.getItem(STORAGE_KEYS.TEAM_PROFILE);
   if (!raw) return null;
   try {
     return normalizeProfile(JSON.parse(raw));
@@ -154,60 +133,14 @@ export function getPlayerProfile(): PlayerProfile | null {
   }
 }
 
-export function setPlayerProfile(profile: PlayerProfile): void {
-  localStorage.setItem(STORAGE_KEYS.PLAYER_PROFILE, JSON.stringify(normalizeProfile(profile)));
+export function setTeamProfile(profile: TeamProfile): void {
+  localStorage.setItem(STORAGE_KEYS.TEAM_PROFILE, JSON.stringify(normalizeProfile(profile)));
 }
 
-export function getCheckIns(): WellbeingCheckIn[] {
-  if (typeof window === 'undefined') return [];
-  const raw = localStorage.getItem(STORAGE_KEYS.WELLBEING_CHECKINS);
-  if (!raw) return [];
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter(isCheckIn) : [];
-  } catch {
-    return [];
-  }
-}
-
-/** Saves a check-in, replacing any from the same day. Returns history oldest → newest. */
-export function saveCheckIn(checkIn: WellbeingCheckIn): WellbeingCheckIn[] {
-  const updated = [...getCheckIns().filter((c) => c.date !== checkIn.date), checkIn]
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(-MAX_CHECKINS);
-  localStorage.setItem(STORAGE_KEYS.WELLBEING_CHECKINS, JSON.stringify(updated));
-  return updated;
-}
-
-export function clearCheckIns(): void {
-  localStorage.removeItem(STORAGE_KEYS.WELLBEING_CHECKINS);
-}
-
-export function getBestScores(): BestScores {
-  if (typeof window === 'undefined') return {};
-  const raw = localStorage.getItem(STORAGE_KEYS.GAME_SCORES);
-  if (!raw) return {};
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {};
-    const scores: BestScores = {};
-    for (const [themeId, score] of Object.entries(parsed)) {
-      if (typeof score === 'number') scores[themeId as DecisionThemeId] = score;
-    }
-    return scores;
-  } catch {
-    return {};
-  }
-}
-
-/** Records a round score only if it beats the stored best. Returns the up-to-date best scores. */
-export function saveBestScore(themeId: DecisionThemeId, score: number): BestScores {
-  const scores = getBestScores();
-  const previous = scores[themeId];
-  if (previous !== undefined && previous >= score) return scores;
-  const updated = { ...scores, [themeId]: score };
-  localStorage.setItem(STORAGE_KEYS.GAME_SCORES, JSON.stringify(updated));
-  return updated;
+/** Removes what the single-player version saved. Safe to call on every load. */
+export function removeLegacyData(): void {
+  if (typeof window === 'undefined') return;
+  for (const key of LEGACY_KEYS) localStorage.removeItem(key);
 }
 
 export const MAX_SAVED_PLANS = 5;
@@ -326,12 +259,13 @@ export function spendFreePlan(): void {
   localStorage.setItem(STORAGE_KEYS.FREE_PLANS_USED, String(used + 1));
 }
 
-export function hasPlayerData(): boolean {
+export function hasCoachData(): boolean {
   if (typeof window === 'undefined') return false;
   return PLAYER_DATA_KEYS.some((key) => localStorage.getItem(key) !== null);
 }
 
-/** Deletes everything LuchoAI saved about the player in this browser, keeping the free counts. */
-export function clearPlayerData(): void {
+/** Deletes everything LuchoAI saved in this browser, keeping the free-trial counts. */
+export function clearCoachData(): void {
   for (const key of PLAYER_DATA_KEYS) localStorage.removeItem(key);
+  removeLegacyData();
 }

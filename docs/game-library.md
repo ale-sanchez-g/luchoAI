@@ -26,8 +26,7 @@ profile always give the same plan (`src/lib/game-library/rotation.ts`).
 3. **An optional twist** on most games (weaker foot only, two touches, squeeze the space…),
    different each time that game comes round. Twists only attach to games they suit, and the page
    says to skip one that does not fit.
-4. **A match mission** for the focus skill, and a **Game IQ round of the week** that links to
-   the decision games.
+4. **A match mission** for the focus skill, (the Game IQ round of the week was removed with Game IQ).
 
 To make sure a game never comes back before the others have had a turn, the plan *replays* every
 week since Monday 1 January 2024. Each skill hands out its games in a fixed shuffled order, one

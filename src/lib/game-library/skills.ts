@@ -1,4 +1,4 @@
-import type { PlayerPosition, SkillArea } from '@/types';
+import type { SkillArea } from '@/types';
 import type { IconName } from '@/lib/icons';
 
 export interface SkillAreaInfo {
@@ -200,15 +200,6 @@ export const SKILL_AREAS: SkillAreaInfo[] = [
     ],
   },
 ];
-
-export const POSITION_SKILLS: Record<PlayerPosition, SkillArea[]> = {
-  goalkeeper: ['goalkeeping', 'passing', 'vision'],
-  defender: ['defending-1v1', 'team-defending', 'passing'],
-  midfielder: ['passing', 'vision', 'movement'],
-  forward: ['finishing', 'taking-on', 'movement'],
-  // One skill from each place on the pitch: front, middle, back and goal.
-  'all-round': ['finishing', 'passing', 'defending-1v1', 'goalkeeping'],
-};
 
 export function getSkillArea(id: SkillArea): SkillAreaInfo {
   const info = SKILL_AREAS.find((s) => s.id === id);

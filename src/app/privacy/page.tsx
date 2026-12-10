@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import Header from '@/components/Header';
 import Icon from '@/components/Icon';
-import DeletePlayerData from '@/components/DeletePlayerData';
+import DeleteCoachData from '@/components/DeleteCoachData';
 import { getFreeKey } from '@/lib/free-key';
 import { PROVIDERS } from '@/lib/providers';
 import {
@@ -179,10 +179,6 @@ export default function PrivacyPage() {
             LuchoAI adds no adverts, analytics, trackers or cookies, and opening a page loads
             nothing from other companies.
           </p>
-          <p className="text-sm text-gray-700">
-            The Wellbeing page links to a list of helplines on another website, which has its own
-            privacy rules.
-          </p>
         </section>
 
         <section aria-labelledby="choices-heading" className="space-y-4">
@@ -199,7 +195,7 @@ export default function PrivacyPage() {
           className="space-y-4 rounded-2xl border border-pitch-green/30 bg-pitch-green/5 p-5"
         >
           <h2 id="parents-heading" className={SECTION_TITLE}>
-            <Icon name="people" className="-my-1 mr-1" /> For parents and carers
+            <Icon name="people" className="-my-1 mr-1" /> Looking after your players
           </h2>
           <PointList points={parentPoints(freeTrial)} />
         </section>
@@ -214,13 +210,13 @@ export default function PrivacyPage() {
           </p>
           <p className="text-sm text-gray-700">
             LuchoAI’s code is public on GitHub, so anyone can check what this page says.
-            Grown-ups can ask a question there too. Questions on GitHub are public, so don’t
-            include personal details.{' '}
+            You can ask a question there too. Questions on GitHub are public, so don’t include
+            personal details.{' '}
             <ExternalLink href={PROJECT_ISSUES_URL}>Ask a question on GitHub</ExternalLink>
           </p>
         </section>
 
-        <DeletePlayerData freeTrial={freeTrial} />
+        <DeleteCoachData freeTrial={freeTrial} />
       </main>
     </div>
   );

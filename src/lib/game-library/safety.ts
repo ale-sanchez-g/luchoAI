@@ -1,4 +1,4 @@
-import type { LibraryGame, PlayerProfile } from '@/types';
+import type { LibraryGame, TeamProfile } from '@/types';
 
 // Rules every game, twist and match mission must follow. The content tests enforce them, so a
 // new batch of games cannot slip in something unsafe or unkind.
@@ -20,12 +20,11 @@ export const HEADING_TEXT = new RegExp(
   'i',
 );
 
-/** Whether a player has asked for heading practice, so we can kindly explain why we skip it. */
-export function profileMentionsHeading(profile: PlayerProfile | null): boolean {
+/** Whether the coach has asked for heading practice, so we can explain why we skip it. */
+export function profileMentionsHeading(profile: TeamProfile | null): boolean {
   if (!profile) return false;
   const goals = Array.isArray(profile.goals) ? profile.goals : [];
-  const areas = Array.isArray(profile.weaknesses) ? profile.weaknesses : [];
-  return [...goals, ...areas].some((text) => typeof text === 'string' && HEADING_TEXT.test(text));
+  return goals.some((text) => typeof text === 'string' && HEADING_TEXT.test(text));
 }
 
 export interface BannedPhrase {

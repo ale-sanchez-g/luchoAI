@@ -7,11 +7,10 @@ import Icon from './Icon';
 
 const NAV = [
   { href: '/', label: 'Home' },
-  { href: '/coach', label: 'Coach' },
-  { href: '/training', label: 'Training' },
+  { href: '/training', label: 'Plans' },
+  { href: '/coach', label: 'Ask' },
   { href: '/games', label: 'Games' },
-  { href: '/wellbeing', label: 'Wellbeing' },
-  { href: '/profile', label: 'Profile' },
+  { href: '/profile', label: 'Team' },
 ];
 
 // Tailwind's `md`, as in the classes below: from here up the links fit in the bar.

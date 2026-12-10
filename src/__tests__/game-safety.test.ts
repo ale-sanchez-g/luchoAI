@@ -8,20 +8,14 @@ import {
   profileMentionsHeading,
   safetyNotes,
 } from '@/lib/game-library/safety';
-import type { LibraryGame, PlayerProfile } from '@/types';
+import { TEAM } from './helpers/team';
+import type { LibraryGame, TeamProfile } from '@/types';
 
 function reasonsFor(text: string): string[] {
   return BANNED_PHRASES.filter((b) => b.pattern.test(text)).map((b) => b.reason);
 }
 
-const PROFILE: PlayerProfile = {
-  name: 'Sam',
-  age: 12,
-  position: 'midfielder',
-  skillLevel: 'beginner',
-  goals: [],
-  weaknesses: [],
-};
+const PROFILE: TeamProfile = { ...TEAM, age: 12, goals: [] };
 
 describe('banned phrases', () => {
   it.each([
@@ -87,16 +81,16 @@ describe('heading', () => {
     expect(HEADING_TEXT.test(text)).toBe(false);
   });
 
-  it('notices when a player asks for heading practice, in goals or areas to improve', () => {
+  it('notices when a player asks for heading practice, in the team goals', () => {
     expect(profileMentionsHeading({ ...PROFILE, goals: ['Better heading'] })).toBe(true);
-    expect(profileMentionsHeading({ ...PROFILE, weaknesses: ['Winning headers'] })).toBe(true);
+    expect(profileMentionsHeading({ ...PROFILE, goals: ['Winning headers'] })).toBe(true);
     expect(profileMentionsHeading({ ...PROFILE, goals: ['Better passing'] })).toBe(false);
     expect(profileMentionsHeading(null)).toBe(false);
   });
 
   it('copes with a damaged profile', () => {
-    const damaged = { ...PROFILE, goals: 'heading', weaknesses: [7, null] };
-    expect(profileMentionsHeading(damaged as unknown as PlayerProfile)).toBe(false);
+    const damaged = { ...PROFILE, goals: 'heading' };
+    expect(profileMentionsHeading(damaged as unknown as TeamProfile)).toBe(false);
   });
 });
 

@@ -150,8 +150,7 @@ describe('app/manifest.ts', () => {
 
 describe('page metadata', () => {
   it.each([
-    ['@/app/games/page', 'Games — LuchoAI'],
-    ['@/app/wellbeing/page', 'Wellbeing — LuchoAI'],
+    ['@/app/games/page', 'Game ideas — LuchoAI'],
     ['@/app/privacy/page', 'Privacy — LuchoAI'],
   ])('%s sets the tab title', (modulePath, title) => {
     const { metadata } = loadWithBasePath<{ metadata: Metadata }>(modulePath, '');

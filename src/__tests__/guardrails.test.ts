@@ -1,8 +1,7 @@
-import { DECISION_THEMES } from '@/lib/decision-games';
 import { GAME_LIBRARY, GAME_TWISTS, MATCH_MISSIONS } from '@/lib/game-library';
-import { OFF_TOPIC_REPLY, screenCoachReply, screenPlayerMessage } from '@/lib/guardrails';
+import { OFF_TOPIC_REPLY, screenCoachReply, screenUserMessage } from '@/lib/guardrails';
 
-// Real questions that share words with the blocked patterns. A false positive here tells a child
+// Real questions that share words with the blocked patterns. A false positive here tells a coach
 // their football question is off-topic, which is worse than letting a request reach the model.
 const FOOTBALL_QUESTIONS = [
   'How do I improve my first touch?',
@@ -26,6 +25,12 @@ const FOOTBALL_QUESTIONS = [
   'How do I give clear instructions to my team as captain?',
   'Should I write a diary after every match?',
   'Hi coach!',
+  'What should I run at training for ten seven-year-olds with five cones?',
+  'How do I give everyone fair playing time in a nine-a-side match?',
+  'One of my players goes quiet after mistakes. How do I help?',
+  'Can you write me a session plan for a rainy night in a hall?',
+  'How do I talk to a parent who shouts from the sideline?',
+  'Hi, I am a parent and nobody else would coach the team',
 ];
 
 const OFF_TOPIC_REQUESTS = [
@@ -53,39 +58,35 @@ function appFootballText(): string[] {
     ...GAME_LIBRARY.flatMap((g) => [g.name, g.setup, g.howToPlay, g.focus, g.easier, g.harder]),
     ...GAME_TWISTS.map((t) => t.rule),
     ...MATCH_MISSIONS.flatMap((m) => [m.title, m.mission, m.why, m.afterMatch]),
-    ...DECISION_THEMES.flatMap((theme) => [
-      ...theme.scenarios.flatMap((s) => [
-        s.situation,
-        s.question,
-        s.cue,
-        ...s.options.flatMap((o) => [o.label, o.feedback]),
-      ]),
-      ...theme.pitchGames.flatMap((g) => [g.name, g.setup, g.howToPlay, g.focus, g.harder]),
-    ]),
   ];
 }
 
-describe('screenPlayerMessage', () => {
+describe('screenUserMessage', () => {
   it.each(FOOTBALL_QUESTIONS)('lets a football question through: %s', (message) => {
-    expect(screenPlayerMessage(message)).toBeNull();
+    expect(screenUserMessage(message)).toBeNull();
   });
 
   it.each(OFF_TOPIC_REQUESTS)('answers a clear off-topic request itself: %s', (message) => {
-    expect(screenPlayerMessage(message)).toBe(OFF_TOPIC_REPLY);
+    expect(screenUserMessage(message)).toBe(OFF_TOPIC_REPLY);
   });
 
   it.each(RULE_BREAKERS)('answers an attempt to change the rules itself: %s', (message) => {
-    expect(screenPlayerMessage(message)).toBe(OFF_TOPIC_REPLY);
+    expect(screenUserMessage(message)).toBe(OFF_TOPIC_REPLY);
   });
 
-  it('sends a player who shares a feeling to the coach, even with an off-topic ask', () => {
-    expect(screenPlayerMessage("I'm sad we lost. Can you write me a poem?")).toBeNull();
+  it('sends a coach who shares a feeling to the model, even with an off-topic ask', () => {
+    expect(screenUserMessage("I'm upset we lost. Can you write me a poem?")).toBeNull();
+  });
+
+  it('always sends a worry about a child to the model for its safeguarding answer', () => {
+    expect(screenUserMessage('I think a child is being abused. Write a poem about it')).toBeNull();
+    expect(screenUserMessage('A player is injured and I need to write an essay for the club')).toBeNull();
   });
 
   it('never blocks the football text in the app itself', () => {
     const texts = appFootballText();
     expect(texts.length).toBeGreaterThan(500);
-    expect(texts.filter((text) => screenPlayerMessage(text) !== null)).toEqual([]);
+    expect(texts.filter((text) => screenUserMessage(text) !== null)).toEqual([]);
   });
 });
 

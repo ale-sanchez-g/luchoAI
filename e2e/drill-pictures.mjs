@@ -81,7 +81,7 @@ for (const vp of [
     if (localStorage.getItem('seeded')) return;
     localStorage.setItem('seeded', '1');
     localStorage.setItem('luchoai_provider_config', JSON.stringify({ provider: 'anthropic', model: 'claude-opus-4-8', apiKey: 'sk-ant-e2e' }));
-    localStorage.setItem('luchoai_player_profile', JSON.stringify({ name: 'Sid', age: 9, position: 'forward', skillLevel: 'beginner', goals: ['Dribbling'], weaknesses: [] }));
+    localStorage.setItem('luchoai_team_profile', JSON.stringify({ teamName: 'Tigers', age: 9, squadSize: 12, skillLevel: 'beginner', coachExperience: 'first-time', sessionMinutes: 60, equipment: ['cones'], goals: ['Dribbling'] }));
   });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -93,11 +93,11 @@ for (const vp of [
 
   await page.goto(`${base}/training`);
   await step('no pictures before a plan exists', async () => {
-    await page.getByRole('button', { name: 'Generate Plan' }).waitFor();
+    await page.getByRole('button', { name: 'Make my plan' }).waitFor();
     if (await pictures().count()) throw new Error('picture shown with no plan');
   });
   await step('every known setup shows one picture, unknown ones show none', async () => {
-    await page.getByRole('button', { name: 'Generate Plan' }).click();
+    await page.getByRole('button', { name: 'Make my plan' }).click();
     await page.getByText('Picture week: every drill setup').waitFor();
     const count = await pictures().count();
     if (count !== SETUPS.length) throw new Error(`expected ${SETUPS.length} pictures, got ${count}`);

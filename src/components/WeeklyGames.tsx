@@ -3,41 +3,37 @@
 import { useStoredState } from '@/lib/use-stored-state';
 import Link from 'next/link';
 import type {
-  DecisionThemeId,
   PickReason,
-  PlayerProfile,
+  TeamProfile,
   PlaySlot,
   WeeklyPick,
   WeeklyPlan,
 } from '@/types';
-import { getTheme } from '@/lib/decision-games';
 import { getLibraryStats, getWeeklyPlan } from '@/lib/game-library';
 import { profileMentionsHeading, safetyNotes } from '@/lib/game-library/safety';
 import { getSkillArea } from '@/lib/game-library/skills';
-import { getPlayerProfile } from '@/lib/storage';
-import { isExploring, POSITION_LABELS } from '@/lib/positions';
+import { getTeamProfile } from '@/lib/storage';
 import Icon from './Icon';
 
 const CARD = 'rounded-2xl border border-gray-200 bg-white p-5 shadow-sm';
 const CHIP = 'rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-700';
 
 const SLOT_LABEL: Record<PlaySlot, string> = {
-  solo: 'On your own',
-  friend: 'With a friend',
-  team: 'With a group',
+  solo: 'Everyone with a ball',
+  friend: 'In pairs or threes',
+  team: 'The whole group',
   wildcard: 'Something new',
 };
 
 const REASON_LABEL: Record<PickReason, string> = {
-  goal: 'Matches your goals',
-  position: 'Good for your position',
+  goal: 'Matches your team goals',
   new: 'Try something new',
 };
 
 function formatPlayers([min, max]: [number, number]): string {
-  if (max === 1) return 'On your own';
-  if (min === 1) return `On your own or up to ${max}`;
-  return min === max ? `${min} players` : `${min}-${max} players`;
+  if (max === 1) return 'Each player alone';
+  if (min === 1) return `Alone, or groups of up to ${max}`;
+  return min === max ? `Groups of ${min}` : `Groups of ${min}-${max}`;
 }
 
 function formatWeek(start: Date): string {
@@ -100,7 +96,7 @@ function GameCard({ pick, defaultOpen, reasonLabels }: GameCardProps) {
             <dt className="font-semibold text-amber-900">Optional twist: {twist.name}</dt>
             <dd className="text-amber-900">{twist.rule}</dd>
             <dd className="mt-1 text-xs text-amber-800">
-              Skip it if it does not suit the way you are playing.
+              Skip it if it does not suit your group.
             </dd>
           </div>
         )}
@@ -119,29 +115,20 @@ function GameCard({ pick, defaultOpen, reasonLabels }: GameCardProps) {
   );
 }
 
-function focusNote(plan: WeeklyPlan, profile: PlayerProfile | null): string {
+function focusNote(plan: WeeklyPlan, profile: TeamProfile | null): string {
   if (plan.focusSource === 'goals') {
-    return profile?.name ? `Picked from your goals, ${profile.name}.` : 'Picked from your goals.';
+    return profile?.teamName
+      ? `Picked from the goals you set for ${profile.teamName}.`
+      : 'Picked from your team goals.';
   }
-  if (plan.focusSource === 'position' && profile) {
-    if (profile.position === 'all-round') return 'Picked so you try every position.';
-    const position = POSITION_LABELS[profile.position]?.toLowerCase() ?? 'player';
-    return isExploring(profile)
-      ? `Picked for a ${position}, with other positions mixed in.`
-      : `Picked for a ${position}.`;
-  }
-  return 'A different skill each week, so you try everything.';
+  return 'A different skill each week, so the team tries everything.';
 }
 
-interface WeeklyGamesProps {
-  onPlayRound: (id: DecisionThemeId) => void;
-}
-
-export default function WeeklyGames({ onPlayRound }: WeeklyGamesProps) {
-  // The week and the player's goals only exist in the browser, so the first render is empty.
-  const [loaded] = useStoredState<{ plan: WeeklyPlan; profile: PlayerProfile | null } | null>(
+export default function WeeklyGames() {
+  // The week and the team's goals only exist in the browser, so the first render is empty.
+  const [loaded] = useStoredState<{ plan: WeeklyPlan; profile: TeamProfile | null } | null>(
     () => {
-      const profile = getPlayerProfile();
+      const profile = getTeamProfile();
       return { plan: getWeeklyPlan(new Date(), profile), profile };
     },
     null,
@@ -156,20 +143,20 @@ export default function WeeklyGames({ onPlayRound }: WeeklyGamesProps) {
   }
 
   const { plan, profile } = loaded;
-  const reasonLabels =
-    profile?.position === 'all-round'
-      ? { ...REASON_LABEL, position: 'Part of trying every position' }
-      : REASON_LABEL;
   const focus = getSkillArea(plan.focus);
-  const theme = getTheme(plan.quizTheme);
   const stats = getLibraryStats();
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-800">This week&apos;s games</h1>
+        <h1 className="text-2xl font-bold text-gray-800">This week&apos;s game ideas</h1>
         <p className="mt-1 text-sm text-gray-600">
           {formatWeek(plan.startsOn)} · A new set every Monday
+        </p>
+        <p className="mt-2 text-sm text-gray-600">
+          Use them as warm-ups, as a main activity or for the last ten minutes. The steps are
+          written to the children, so read them out. A set-up is for one pair or group:
+          repeat it across the squad. They are written for ages 8 and up.
         </p>
       </div>
 
@@ -183,9 +170,9 @@ export default function WeeklyGames({ onPlayRound }: WeeklyGamesProps) {
         <p className="mt-1 text-sm text-green-100">{focusNote(plan, profile)}</p>
         {plan.focusSource !== 'goals' && (
           <p className="mt-2 text-sm text-green-100">
-            Add your goals on the{' '}
+            Add your team goals on the{' '}
             <Link href="/profile" className="font-semibold text-yellow-300 underline">
-              Profile page
+              Team page
             </Link>{' '}
             and the games will be picked to match.
           </p>
@@ -197,44 +184,43 @@ export default function WeeklyGames({ onPlayRound }: WeeklyGamesProps) {
           role="note"
           className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900"
         >
-          {(profile?.age ?? 18) < 12
-            ? 'Heading is a skill for later, when you are older and learning with a coach. ' +
-              'These games build the footwork and timing you will need.'
-            : 'Heading is best learned at training with your coach, who can keep it safe for ' +
-              'your age. These games build the touch and timing you will need for it.'}
+          These games skip heading. Heading is best taught by a qualified coach, within your
+          federation&apos;s limits for the players&apos; age. The games build the touch and
+          timing it needs.
         </p>
       )}
 
       <section aria-labelledby="week-games-heading" className="space-y-3">
         <h2 id="week-games-heading" className="font-bold text-gray-800">
-          <Icon name="ball" className="mr-1 -my-1" /> Play these this week
+          <Icon name="ball" className="mr-1 -my-1" /> Run these this week
         </h2>
         {plan.picks.map((pick, i) => (
           <GameCard
             key={pick.game.id}
             pick={pick}
             defaultOpen={i === 0}
-            reasonLabels={reasonLabels}
+            reasonLabels={REASON_LABEL}
           />
         ))}
         <div
-          aria-label="Play it safe"
+          aria-label="Keep it safe"
           className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900"
           role="group"
         >
-          <p className="font-semibold">Play it safe</p>
+          <p className="font-semibold">Keep it safe</p>
           <ul className="mt-1 list-disc space-y-1 pl-5">
             <li>
-              Play away from roads, driveways, car parks, windows and water (pools and creeks).
+              Check the space first: away from roads, car parks, windows and water, with no
+              holes or hard objects.
             </li>
-            <li>Ask a grown-up first, and play where one can see you. Under 10? Always.</li>
-            <li>Bring water, and stay in the shade on hot days.</li>
-            <li>Stop if anything hurts.</li>
+            <li>Follow your club&apos;s rules for adults and first aid. Bring a first-aid kit.</li>
+            <li>Plan water breaks, and shade on hot days.</li>
+            <li>Stop anyone who is hurt. Do not guess what is wrong.</li>
             <li>
-              If you bang your head, or feel dizzy, sick or confused, stop and tell a grown-up
-              straight away. Do not play again until a doctor says it is okay.
+              A knock to the head, or a child who is dizzy, sick or confused, stops playing
+              straight away and sees a doctor before returning.
             </li>
-            <li>Rest days help your body recover, so take one or two off each week.</li>
+            <li>Rest is part of training: do not push a tired or upset child to continue.</li>
           </ul>
         </div>
       </section>
@@ -242,10 +228,10 @@ export default function WeeklyGames({ onPlayRound }: WeeklyGamesProps) {
       {plan.mission && (
         <section aria-labelledby="mission-heading" className={`${CARD} border-pitch-green`}>
           <h2 id="mission-heading" className="font-bold text-gray-800">
-            <Icon name="stadium" className="mr-1 -my-1" /> Take it to your next match
+            <Icon name="stadium" className="mr-1 -my-1" /> Take it to match day
           </h2>
           <p className="mt-1 text-sm text-gray-600">
-            One small thing to try in a real game. You are in control of it, win or lose.
+            One small thing for the children to try in a real game. They control it, win or lose.
           </p>
           <h3 className="mt-3 font-semibold text-pitch-dark">{plan.mission.title}</h3>
           <p className="text-sm text-gray-700">{plan.mission.mission}</p>
@@ -258,23 +244,6 @@ export default function WeeklyGames({ onPlayRound }: WeeklyGamesProps) {
           </p>
         </section>
       )}
-
-      <section aria-labelledby="week-iq-heading" className={CARD}>
-        <h2 id="week-iq-heading" className="font-bold text-gray-800">
-          <Icon name="brain" className="mr-1 -my-1" /> Game IQ round of the week
-        </h2>
-        <p className="mt-1 text-sm text-gray-700">
-          <Icon name={theme.icon} className="mr-1 -my-1" /> <strong>{theme.title}</strong>:{' '}
-          {theme.description}
-        </p>
-        <button
-          type="button"
-          onClick={() => onPlayRound(theme.id)}
-          className="mt-3 rounded-lg bg-pitch-green px-5 py-2 font-semibold text-white transition-colors hover:bg-pitch-dark"
-        >
-          Play this round
-        </button>
-      </section>
 
       <p className="text-xs text-gray-500">
         {stats.games} games so far, and each one comes back with a different twist. More are on

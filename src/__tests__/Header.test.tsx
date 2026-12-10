@@ -25,19 +25,27 @@ const linkNames = (scope: HTMLElement): string[] =>
     .map((link) => link.textContent ?? '');
 
 describe('Header', () => {
-  it('links to the Games and Wellbeing sections', () => {
+  it('links to the plans, the coach, the games and the team page', () => {
     mockPathname.mockReturnValue('/');
     render(<Header />);
+    expect(screen.getByRole('link', { name: 'Plans' })).toHaveAttribute('href', '/training');
+    expect(screen.getByRole('link', { name: 'Ask' })).toHaveAttribute('href', '/coach');
     expect(screen.getByRole('link', { name: 'Games' })).toHaveAttribute('href', '/games');
-    expect(screen.getByRole('link', { name: 'Wellbeing' })).toHaveAttribute('href', '/wellbeing');
+    expect(screen.getByRole('link', { name: 'Team' })).toHaveAttribute('href', '/profile');
+  });
+
+  it('no longer links to the wellbeing section', () => {
+    mockPathname.mockReturnValue('/');
+    render(<Header />);
+    expect(screen.queryByRole('link', { name: 'Wellbeing' })).toBeNull();
   });
 
   it('marks the current page, even with a trailing slash in the URL', () => {
-    mockPathname.mockReturnValue('/wellbeing/');
+    mockPathname.mockReturnValue('/profile/');
     render(<Header />);
-    const wellbeing = screen.getByRole('link', { name: 'Wellbeing' });
-    expect(wellbeing).toHaveAttribute('aria-current', 'page');
-    expect(wellbeing).toHaveClass('text-gold');
+    const team = screen.getByRole('link', { name: 'Team' });
+    expect(team).toHaveAttribute('aria-current', 'page');
+    expect(team).toHaveClass('text-gold');
     expect(screen.getByRole('link', { name: 'Games' })).not.toHaveAttribute('aria-current');
     expect(screen.getByRole('link', { name: 'Games' })).not.toHaveClass('text-gold');
   });
@@ -46,7 +54,7 @@ describe('Header', () => {
     mockPathname.mockReturnValue('/');
     render(<Header />);
     expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('link', { name: 'Coach' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: 'Ask' })).not.toHaveAttribute('aria-current');
   });
 
   it('has a menu button that says what it opens, and keeps the menu shut until tapped', () => {
@@ -69,13 +77,13 @@ describe('Header', () => {
 
     const menu = screen.getByRole('dialog', { name: 'Menu' });
     expect(screen.getByRole('button', { name: 'Menu' })).toHaveAttribute('aria-expanded', 'true');
-    expect(linkNames(menu)).toEqual(['Home', 'Coach', 'Training', 'Games', 'Wellbeing', 'Profile']);
+    expect(linkNames(menu)).toEqual(['Home', 'Plans', 'Ask', 'Games', 'Team']);
     expect(linkNames(menu)).toEqual(barLinks);
     expect(within(menu).getByRole('link', { name: 'Games' })).toHaveAttribute(
       'aria-current',
       'page',
     );
-    expect(within(menu).getByRole('link', { name: 'Coach' })).not.toHaveAttribute('aria-current');
+    expect(within(menu).getByRole('link', { name: 'Ask' })).not.toHaveAttribute('aria-current');
   });
 
   it('closes the menu with its X and puts focus back on the menu button', () => {

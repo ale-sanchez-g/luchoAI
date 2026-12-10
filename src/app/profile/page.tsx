@@ -1,9 +1,9 @@
 'use client';
 
 import { useStoredState } from '@/lib/use-stored-state';
-import { getProviderConfig, getPlayerProfile } from '@/lib/storage';
-import type { PlayerProfile, AIProviderConfig } from '@/types';
-import PlayerProfileForm from '@/components/PlayerProfile';
+import { getProviderConfig, getTeamProfile } from '@/lib/storage';
+import type { TeamProfile, AIProviderConfig } from '@/types';
+import TeamProfileForm from '@/components/TeamProfile';
 import ApiKeySetup from '@/components/ApiKeySetup';
 import Header from '@/components/Header';
 
@@ -12,8 +12,8 @@ export default function ProfilePage() {
     getProviderConfig,
     null,
   );
-  const [playerProfile, setPlayerProfile] = useStoredState<PlayerProfile | null>(
-    getPlayerProfile,
+  const [teamProfile, setTeamProfile] = useStoredState<TeamProfile | null>(
+    getTeamProfile,
     null,
   );
 
@@ -28,7 +28,7 @@ export default function ProfilePage() {
       <Header />
       <main className="max-w-2xl mx-auto px-4 py-6 sm:py-8">
         {/* The form picks set-up or edit when it mounts, so it must not remount on save. */}
-        <PlayerProfileForm initialProfile={playerProfile} onSave={setPlayerProfile} />
+        <TeamProfileForm initialProfile={teamProfile} onSave={setTeamProfile} />
       </main>
     </div>
   );

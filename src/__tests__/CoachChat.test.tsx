@@ -40,7 +40,7 @@ beforeAll(() => {
 
 describe('CoachChat on a small phone', () => {
   it('scrolls the message list, never the page, so the header stays on screen', async () => {
-    const { container } = render(<CoachChat providerConfig={CONFIG} playerProfile={null} />);
+    const { container } = render(<CoachChat providerConfig={CONFIG} teamProfile={null} />);
     fireEvent.change(screen.getByPlaceholderText(PLACEHOLDER), {
       target: { value: 'How do I get better?' },
     });
@@ -52,19 +52,19 @@ describe('CoachChat on a small phone', () => {
   });
 
   it('lets keyboard users reach the message list to scroll back through it', () => {
-    render(<CoachChat providerConfig={CONFIG} playerProfile={null} />);
+    render(<CoachChat providerConfig={CONFIG} teamProfile={null} />);
     const list = screen.getByRole('region', { name: 'Messages' });
     expect(list).toHaveAttribute('tabindex', '0');
     expect(list).toHaveClass('overflow-y-auto');
   });
 
   it('uses a 16px message box so iPhones do not zoom in on focus', () => {
-    render(<CoachChat providerConfig={CONFIG} playerProfile={null} />);
+    render(<CoachChat providerConfig={CONFIG} teamProfile={null} />);
     expect(screen.getByPlaceholderText(PLACEHOLDER)).toHaveClass('text-base');
   });
 
   it('lets the message list shrink instead of growing the page', () => {
-    const { container } = render(<CoachChat providerConfig={CONFIG} playerProfile={null} />);
+    const { container } = render(<CoachChat providerConfig={CONFIG} teamProfile={null} />);
     expect(container.querySelector('.overflow-y-auto')).toHaveClass('min-h-0', 'flex-1');
   });
 });
@@ -72,7 +72,7 @@ describe('CoachChat on a small phone', () => {
 describe('CoachChat guardrails', () => {
   it('caps a message at the guardrail length, too short for a long jailbreak script', async () => {
     await act(async () => {
-      render(<CoachChat providerConfig={CONFIG} playerProfile={null} />);
+      render(<CoachChat providerConfig={CONFIG} teamProfile={null} />);
     });
     expect(screen.getByPlaceholderText(PLACEHOLDER)).toHaveAttribute(
       'maxlength',

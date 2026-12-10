@@ -4,7 +4,8 @@ import { FREE_PLAN_LIMIT, FREE_QUESTION_LIMIT } from '@/lib/free-key';
 import { OFF_TOPIC_REPLY } from '@/lib/guardrails';
 import { FREE_PLAN_MODEL } from '@/lib/providers';
 import { getFreePlansLeft, getFreeQuestionsLeft } from '@/lib/storage';
-import type { Message, PlayerProfile, AIProviderConfig } from '@/types';
+import { TEAM } from './helpers/team';
+import type { Message, TeamProfile, AIProviderConfig } from '@/types';
 
 jest.mock('jsonrepair', () => ({
   jsonrepair: jest.fn((s: string) => s),
@@ -74,13 +75,11 @@ const HF_CONFIG: AIProviderConfig = {
 // A model that used to be in the dropdown but no longer has an Inference Provider.
 const RETIRED_HF_MODEL = 'mistralai/Mistral-7B-Instruct-v0.3';
 
-const SAMPLE_PROFILE: PlayerProfile = {
-  name: 'Lucho',
+const SAMPLE_PROFILE: TeamProfile = {
+  ...TEAM,
   age: 14,
-  position: 'midfielder',
   skillLevel: 'intermediate',
   goals: ['Improve passing range'],
-  weaknesses: ['Weak foot'],
 };
 
 function makeHistory(count: number): Message[] {
@@ -444,7 +443,7 @@ describe('generateTrainingPlan', () => {
 });
 
 describe('what reaches the AI company', () => {
-  // The privacy page promises these never leave the device, whatever the player has saved.
+  // The privacy page promises these never leave the device, whatever the coach has saved.
   const MARKER = 'kept-on-this-device-7d3f';
   const PLAN_JSON = JSON.stringify({ weeklyGoal: 'Sharper first touch', sessions: [] });
   const FREE_TRIAL: AIProviderConfig = {
@@ -456,17 +455,8 @@ describe('what reaches the AI company', () => {
 
   beforeEach(() => {
     localStorage.clear();
-    localStorage.setItem(
-      'luchoai_wellbeing_checkins',
-      JSON.stringify([
-        {
-          date: '2026-11-18',
-          mood: 2,
-          balance: { sleep: 1, football: 3, school: 2, people: 1, fun: 1 },
-          proudOf: `${MARKER} check-in`,
-        },
-      ]),
-    );
+    // Data from the single-player version must never leave the device either.
+    localStorage.setItem('luchoai_wellbeing_checkins', JSON.stringify([{ proudOf: MARKER }]));
     localStorage.setItem(
       'luchoai_saved_plans',
       JSON.stringify([
@@ -526,13 +516,13 @@ describe('what reaches the AI company', () => {
     ['Gemini', GEMINI_CONFIG],
     ['Hugging Face', HF_CONFIG],
     ['the free trial', FREE_TRIAL],
-  ])('%s gets the question and profile, not check-ins, plans or scores', async (_, config) => {
+  ])('%s gets the question and profile, not saved plans or old check-ins and scores', async (_, config) => {
     await sendMessage(config, makeHistory(2), 'How do I improve my first touch?', SAMPLE_PROFILE);
     await generateTrainingPlan(config, SAMPLE_PROFILE);
 
     const sent = everythingSent();
     expect(sent).toContain('How do I improve my first touch?');
-    expect(sent).toContain(SAMPLE_PROFILE.name);
+    expect(sent).toContain(SAMPLE_PROFILE.teamName);
     expect(sent).not.toContain(MARKER);
   });
 });

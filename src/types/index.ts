@@ -1,4 +1,3 @@
-import type { IconName } from '@/lib/icons';
 import type { DrillSetup } from '@/lib/drill-setups';
 
 export type AIProvider = 'anthropic' | 'openai' | 'gemini' | 'huggingface';
@@ -11,21 +10,25 @@ export interface AIProviderConfig {
   free?: boolean;
 }
 
-export interface PlayerProfile {
-  name: string;
-  age: number;
-  /** 'all-round' means the player is trying every position and has no main one yet. */
-  position: 'goalkeeper' | 'defender' | 'midfielder' | 'forward' | 'all-round';
-  /** Still finding their spot: plans lean on `position` but try the others too. */
-  exploring?: boolean;
-  /** Who filled in the profile: it sets the set-up wording. The coach always talks to the player. */
-  setupBy?: ProfileAuthor;
-  skillLevel: 'beginner' | 'intermediate' | 'advanced';
-  goals: string[];
-  weaknesses: string[];
-}
+export type CoachExperience = 'first-time' | 'some' | 'experienced';
 
-export type ProfileAuthor = 'player' | 'parent';
+export type EquipmentId = 'cones' | 'bibs' | 'ball-each' | 'small-goals' | 'big-goals';
+
+/** The squad a volunteer coach runs. One team, never named players: no child data is stored. */
+export interface TeamProfile {
+  /** Optional label the coach picks, like "Tigers U9". */
+  teamName: string;
+  /** The usual age of the players. */
+  age: number;
+  squadSize: number;
+  skillLevel: 'beginner' | 'intermediate' | 'advanced';
+  coachExperience: CoachExperience;
+  /** How long one training session runs, in minutes. */
+  sessionMinutes: number;
+  equipment: EquipmentId[];
+  /** What the coach wants the team to work on. */
+  goals: string[];
+}
 
 export interface Message {
   id: string;
@@ -64,130 +67,7 @@ export interface SavedPlan {
   plan: TrainingPlan;
 }
 
-export type MoodLevel = 1 | 2 | 3 | 4 | 5;
-
-export type BalanceArea = 'sleep' | 'football' | 'school' | 'people' | 'fun';
-
-export type BalanceLevel = 1 | 2 | 3;
-
-export interface WellbeingCheckIn {
-  date: string;
-  mood: MoodLevel;
-  balance: Record<BalanceArea, BalanceLevel>;
-  proudOf: string;
-}
-
-export type DecisionThemeId =
-  | 'space'
-  | 'first-touch'
-  | 'press'
-  | 'defend-together'
-  | 'counter'
-  | 'shoot'
-  | 'combine'
-  | 'react-fast';
-
-export type BestScores = Partial<Record<DecisionThemeId, number>>;
-
-export interface PitchPoint {
-  x: number;
-  y: number;
-}
-
-export interface PitchArrow {
-  from: PitchPoint;
-  to: PitchPoint;
-  kind: 'pass' | 'run';
-}
-
-export interface PitchScene {
-  goal?: 'top' | 'bottom';
-  you: PitchPoint;
-  ball: PitchPoint;
-  teammates: PitchPoint[];
-  opponents: PitchPoint[];
-  arrows?: PitchArrow[];
-}
-
-/** A player on the Game IQ pitch, or the ball: 't0' is the first teammate, 'o2' the third. */
-export type PitchActor = 'you' | 'ball' | `t${number}` | `o${number}`;
-
-/** One step of a play: where the named players (and the ball) move to, all at the same time. */
-export type PlayBeat = Partial<Record<PitchActor, PitchPoint>>;
-
-/**
- * Where an answer sits on the pitch: a spot to go to, a player or the ball (pass to a teammate,
- * win the ball, or 'you' to stay where you are), or 'goal' for a shot.
- */
-export type PitchTarget = PitchPoint | PitchActor | 'goal';
-
-export interface DecisionOption {
-  id: string;
-  label: string;
-  correct: boolean;
-  feedback: string;
-  /** Drag onto it, or tap it, to give this answer on the pitch. "When" questions have none. */
-  marker?: PitchTarget;
-  /** What happens next if you pick it, beat by beat from the decision picture. */
-  play: PlayBeat[];
-  /** A few words shown when the play is over, like "Intercepted!". */
-  result: string;
-}
-
-/** A moment in a "when" question: tapping GO during it gives `option` as your answer. */
-export interface TimingPhase {
-  option: string;
-  /** What the player you are watching is doing, shown above them: "Head down". */
-  cue: string;
-  beats: PlayBeat[];
-  /** How long the moment lasts, in milliseconds. */
-  ms: number;
-}
-
-/** A "when" question plays on after the picture; you tap GO at the moment you choose. */
-export interface TimingPlay {
-  /** The player whose cues to read, like the passer. */
-  watch: PitchActor;
-  phases: TimingPhase[];
-}
-
-export interface DecisionScenario {
-  id: string;
-  title: string;
-  situation: string;
-  question: string;
-  scene: PitchScene;
-  /** What you move to answer: yourself (where you go) or the ball (where it goes). */
-  control: 'you' | 'ball';
-  /** Where things were a moment earlier. The play starts here and moves into the picture. */
-  lead: PlayBeat[];
-  /** For "when" questions: the play carries on and you tap GO at the moment you choose. */
-  timing?: TimingPlay;
-  options: DecisionOption[];
-  cue: string;
-}
-
-export interface PitchGame {
-  name: string;
-  players: string;
-  setup: string;
-  howToPlay: string;
-  focus: string;
-  harder: string;
-}
-
-export interface DecisionTheme {
-  id: DecisionThemeId;
-  icon: IconName;
-  title: string;
-  description: string;
-  scenarios: DecisionScenario[];
-  pitchGames: PitchGame[];
-}
-
-export type PlayerPosition = PlayerProfile['position'];
-
-export type SkillLevel = PlayerProfile['skillLevel'];
+export type SkillLevel = TeamProfile['skillLevel'];
 
 export type SkillArea =
   | 'first-touch'
@@ -265,9 +145,9 @@ export interface MatchMission {
 
 export type PlaySlot = 'solo' | 'friend' | 'team' | 'wildcard';
 
-export type PickReason = 'goal' | 'position' | 'new';
+export type PickReason = 'goal' | 'new';
 
-export type FocusSource = 'goals' | 'position' | 'rotation';
+export type FocusSource = 'goals' | 'rotation';
 
 export interface WeeklyPick {
   slot: PlaySlot;
@@ -283,5 +163,4 @@ export interface WeeklyPlan {
   focusSource: FocusSource;
   picks: WeeklyPick[];
   mission: MatchMission | null;
-  quizTheme: DecisionThemeId;
 }
