@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Header from '@/components/Header';
+import HowItWorksVideo from '@/components/HowItWorksVideo';
 import Icon from '@/components/Icon';
 import { FREE_PLAN_LIMIT, FREE_QUESTION_LIMIT, getFreeKey } from '@/lib/free-key';
 import type { IconName } from '@/lib/icons';
@@ -239,8 +240,8 @@ export default function HomePage() {
       <main>
         <section className="relative overflow-hidden bg-gradient-to-br from-pitch-dark to-pitch-green text-white">
           <PitchLines />
-          <div className="relative mx-auto max-w-4xl px-4 py-10 sm:py-14">
-            <div className="max-w-2xl">
+          <div className="relative mx-auto grid max-w-4xl items-center gap-10 px-4 py-10 sm:py-14 lg:grid-cols-[1fr_auto] lg:gap-12">
+            <div>
               <p className="inline-block rounded-full bg-white/10 px-3 py-1 text-sm font-semibold">
                 For parents who coach their child’s team
               </p>
@@ -268,6 +269,7 @@ export default function HomePage() {
                 work without one.
               </p>
             </div>
+            <HowItWorksVideo />
           </div>
         </section>
 

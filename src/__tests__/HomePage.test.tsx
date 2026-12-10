@@ -1,3 +1,5 @@
+import fs from 'fs';
+import path from 'path';
 import '@testing-library/jest-dom';
 import { render, screen, within } from '@testing-library/react';
 import HomePage from '@/app/page';
@@ -158,10 +160,22 @@ describe('HomePage', () => {
     }
   });
 
-  it('no longer talks to children or mentions the removed features', () => {
+  it('does not talk to children or mention the removed features', () => {
     const { container } = render(<HomePage />);
     const text = container.textContent ?? '';
     expect(text).not.toMatch(/Game IQ|Wellbeing|helpline|player profile/);
-    expect(container.querySelector('video')).toBeNull();
+  });
+
+  it('has a tour video whose narration opens each step with the same title as the page', () => {
+    const { container } = render(<HomePage />);
+    expect(container.querySelector('button, video')).not.toBeNull();
+    const lines: { text: string }[] = JSON.parse(
+      fs.readFileSync(path.resolve(__dirname, '../../scripts/tour-voice/lines.json'), 'utf8'),
+    );
+    const videoSteps = lines.flatMap(({ text }) => {
+      const step = text.match(/^Step (\d): (.+)\.$/);
+      return step ? [`${step[1]}. ${step[2]}`] : [];
+    });
+    expect(videoSteps).toEqual(STEP_TITLES.map((title, i) => `${i + 1}. ${title}`));
   });
 });

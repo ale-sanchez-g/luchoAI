@@ -1,0 +1,23 @@
+[
+  { "id": "intro-1", "text": "How LuchoAI works. Help for parents who coach their child's team." },
+  { "id": "start-1", "text": "Open LuchoAI and tap Get started." },
+  { "id": "step1-1", "text": "Step 1: Switch on your AI assistant." },
+  { "id": "step1-2", "text": "Pick an AI company." },
+  { "id": "step1-3", "text": "Then paste in the AI key. It stays on this device." },
+  { "id": "step2-1", "text": "Step 2: Tell us about your team." },
+  { "id": "step2-2", "text": "How old are they, and how many turn up?" },
+  { "id": "step2-3", "text": "Add your session time and the kit you have." },
+  { "id": "step2-4", "text": "No children's names. Just the team." },
+  { "id": "step3-1", "text": "Step 3: Get a plan you can run." },
+  { "id": "step3-2", "text": "Now tap the Make my plan button." },
+  { "id": "step3-3", "text": "Four sessions, one for each week." },
+  { "id": "step3-4", "text": "Every drill shows how to set it up." },
+  { "id": "step4-1", "text": "Step 4: Ask when you are stuck." },
+  { "id": "step4-2", "text": "Ask about a noisy group, or fair playing time." },
+  { "id": "step4-3", "text": "Your assistant answers for your team." },
+  { "id": "step4-4", "text": "New game ideas every Monday, with no AI key needed." },
+  {
+    "id": "outro-1",
+    "text": "You're ready for Saturday! Tap Get started to switch on your assistant and set up your team. Game ideas work without an AI key."
+  }
+]
