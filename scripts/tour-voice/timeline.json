@@ -2,93 +2,88 @@
   "lines": [
     {
       "id": "intro-1",
-      "start": 0.502,
-      "ms": 4441
+      "start": 0.501,
+      "ms": 3422
     },
     {
       "id": "start-1",
-      "start": 5.547,
+      "start": 4.526,
       "ms": 2847
     },
     {
       "id": "step1-1",
-      "start": 8.996,
+      "start": 7.973,
       "ms": 2534
     },
     {
       "id": "step1-2",
-      "start": 12.131,
-      "ms": 1698
-    },
-    {
-      "id": "step1-3",
-      "start": 14.431,
-      "ms": 3605
+      "start": 11.107,
+      "ms": 2847
     },
     {
       "id": "step2-1",
-      "start": 18.635,
+      "start": 16.159,
       "ms": 2116
     },
     {
       "id": "step2-2",
-      "start": 21.351,
+      "start": 18.875,
       "ms": 2325
     },
     {
       "id": "step2-3",
-      "start": 26.58,
+      "start": 24.147,
       "ms": 2403
     },
     {
       "id": "step2-4",
-      "start": 31.529,
-      "ms": 2247
+      "start": 29.088,
+      "ms": 1907
     },
     {
       "id": "step3-1",
-      "start": 35.672,
+      "start": 33.24,
       "ms": 2220
     },
     {
       "id": "step3-2",
-      "start": 38.492,
+      "start": 36.06,
       "ms": 2194
     },
     {
       "id": "step3-3",
-      "start": 42.453,
+      "start": 40.022,
       "ms": 2168
     },
     {
       "id": "step3-4",
-      "start": 45.222,
+      "start": 42.789,
       "ms": 2247
     },
     {
       "id": "step4-1",
-      "start": 48.637,
+      "start": 45.636,
       "ms": 2038
     },
     {
       "id": "step4-2",
-      "start": 51.275,
+      "start": 48.274,
       "ms": 2900
     },
     {
       "id": "step4-3",
-      "start": 59.131,
+      "start": 56.112,
       "ms": 2220
     },
     {
       "id": "step4-4",
-      "start": 62.472,
-      "ms": 3709
+      "start": 58.932,
+      "ms": 3683
     },
     {
       "id": "outro-1",
-      "start": 67.454,
-      "ms": 7889
+      "start": 63.601,
+      "ms": 2691
     }
   ]
 }

@@ -84,7 +84,7 @@ const PLAN = {
     {
       id: 'session-1',
       title: 'Week 1: Passing in pairs',
-      duration: 60,
+      duration: 45,
       focus: 'Passing',
       notes: 'Watch for children standing still, and swap partners every few minutes.',
       drills: [
@@ -104,7 +104,7 @@ const PLAN = {
     ...['Receiving the ball', 'Passing and moving', 'Fun finish'].map((title, i) => ({
       id: `session-${i + 2}`,
       title: `Week ${i + 2}: ${title}`,
-      duration: 60,
+      duration: 45,
       focus: title,
       notes: i === 2 ? 'A lighter session to end the block.' : 'Build on last week.',
       drills: [
@@ -548,9 +548,7 @@ try {
   }
   await say('step1-1');
   await say('step1-2');
-  await hold(700);
-  await tap(app.getByRole('button', { name: /Anthropic/ }), { pause: 600 });
-  await say('step1-3');
+  await tap(app.getByRole('button', { name: /Anthropic/ }), { pause: 400 });
   await type(app.getByLabel('AI key'), 'sk-ant-tour-video-key', 40);
   await hold(500);
   await tap(app.getByRole('button', { name: 'Start training' }));
@@ -586,10 +584,10 @@ try {
   await tap(generate);
   await app.getByText('Week 4', { exact: true }).waitFor();
   await say('step3-3');
-  await hold(1800);
+  await hold(900);
   await say('step3-4');
   await reveal(app.locator('figure svg[role="img"]').first());
-  await hold(2600);
+  await hold(1200);
 
   // Step 4: ask the coach, then the game ideas.
   await say('step4-1');
@@ -602,11 +600,12 @@ try {
   await tap(app.getByRole('button', { name: 'Send message' }), { thenHide: true });
   await app.getByText(/Noisy groups are normal/).waitFor();
   await say('step4-3');
-  await hold(3200);
+  await hold(1200);
   await say('step4-4');
   await openFromMenu('Games');
   await app.getByRole('heading', { level: 1, name: /This week.s game ideas/ }).waitFor();
-  await hold(2800);
+  await reveal(app.getByText('Run these this week'));
+  await hold(2500);
 
   await page.evaluate(() => window.tour.hideFinger());
   await voiceDone();
