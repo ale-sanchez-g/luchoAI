@@ -4,17 +4,15 @@ import { useEffect, useRef, useState } from 'react';
 import { useStoredState } from '@/lib/use-stored-state';
 import { PROVIDERS } from '@/lib/providers';
 import {
-  clearPlayerData,
-  getBestScores,
-  getCheckIns,
-  getPlayerProfile,
+  clearCoachData,
+  getTeamProfile,
   getProviderConfig,
   getSavedPlans,
-  hasPlayerData,
+  hasCoachData,
 } from '@/lib/storage';
 import ErrorMessage from './ErrorMessage';
 
-interface DeletePlayerDataProps {
+interface DeleteCoachDataProps {
   freeTrial: boolean;
 }
 
@@ -27,7 +25,7 @@ function count(n: number, one: string, many: string): string {
 /** What LuchoAI has saved in this browser right now, one line per kind of data. */
 function describeSavedData(): string[] {
   const lines: string[] = [];
-  if (getPlayerProfile()) lines.push('A player profile');
+  if (getTeamProfile()) lines.push('A team profile');
   const config = getProviderConfig();
   if (config?.free) {
     lines.push('Free questions with Google Gemini (no key saved)');
@@ -37,15 +35,12 @@ function describeSavedData(): string[] {
   }
   const plans = getSavedPlans().length;
   if (plans > 0) lines.push(count(plans, 'saved training plan', 'saved training plans'));
-  const checkIns = getCheckIns().length;
-  if (checkIns > 0) lines.push(count(checkIns, 'wellbeing check-in', 'wellbeing check-ins'));
-  if (Object.keys(getBestScores()).length > 0) lines.push('Game IQ best scores');
   // Data the getters can't read, such as from an older version, is still there to delete.
-  if (lines.length === 0 && hasPlayerData()) lines.push('Some LuchoAI settings');
+  if (lines.length === 0 && hasCoachData()) lines.push('Some LuchoAI settings');
   return lines;
 }
 
-export default function DeletePlayerData({ freeTrial }: DeletePlayerDataProps) {
+export default function DeleteCoachData({ freeTrial }: DeleteCoachDataProps) {
   const [saved, setSaved, loaded] = useStoredState<string[]>(describeSavedData, []);
   const [stage, setStage] = useState<Stage>('idle');
   const [error, setError] = useState('');
@@ -64,7 +59,7 @@ export default function DeletePlayerData({ freeTrial }: DeletePlayerDataProps) {
 
   function handleDelete(): void {
     try {
-      clearPlayerData();
+      clearCoachData();
     } catch {
       setError(
         'LuchoAI couldn’t delete everything. Clear this website’s data in your browser ' +
@@ -88,8 +83,8 @@ export default function DeletePlayerData({ freeTrial }: DeletePlayerDataProps) {
           Delete everything on this device
         </h2>
         <p className="mt-1 text-sm text-gray-600">
-          This deletes the profile, AI key, saved plans, check-ins and Game IQ scores from this
-          browser. It can’t be undone.
+          This deletes the team profile, AI key and saved plans from this browser, and anything
+          saved by an older version of LuchoAI. It can’t be undone.
           {freeTrial && ' The count of free tries used stays, so the free trial stays fair.'}
         </p>
       </div>
@@ -107,7 +102,7 @@ export default function DeletePlayerData({ freeTrial }: DeletePlayerDataProps) {
           </div>
         ) : (
           <p className="text-sm text-gray-700">
-            Nothing about you is saved on this device right now.
+            Nothing is saved on this device right now.
           </p>
         ))}
 
@@ -120,7 +115,7 @@ export default function DeletePlayerData({ freeTrial }: DeletePlayerDataProps) {
           role="status"
           className="rounded-lg bg-green-50 p-3 text-sm font-semibold text-pitch-dark outline-none"
         >
-          Done. Everything LuchoAI saved about you on this device has been deleted.
+          Done. Everything LuchoAI saved on this device has been deleted.
         </p>
       )}
 

@@ -1,8 +1,8 @@
 'use client';
 
 import { useStoredState } from '@/lib/use-stored-state';
-import { getProviderConfig, getPlayerProfile } from '@/lib/storage';
-import type { PlayerProfile, AIProviderConfig } from '@/types';
+import { getProviderConfig, getTeamProfile } from '@/lib/storage';
+import type { TeamProfile, AIProviderConfig } from '@/types';
 import TrainingPlanView from '@/components/TrainingPlan';
 import ApiKeySetup from '@/components/ApiKeySetup';
 import Header from '@/components/Header';
@@ -12,10 +12,7 @@ export default function TrainingPage() {
     getProviderConfig,
     null,
   );
-  const [playerProfile, setPlayerProfile] = useStoredState<PlayerProfile | null>(
-    getPlayerProfile,
-    null,
-  );
+  const [teamProfile] = useStoredState<TeamProfile | null>(getTeamProfile, null);
 
   if (!ready) return <div className="min-h-screen bg-gray-50" />;
 
@@ -29,8 +26,7 @@ export default function TrainingPage() {
       <main className="max-w-2xl mx-auto px-3 py-5 sm:px-4 sm:py-8">
         <TrainingPlanView
           providerConfig={providerConfig}
-          playerProfile={playerProfile}
-          onProfileChange={setPlayerProfile}
+          teamProfile={teamProfile}
         />
       </main>
     </div>

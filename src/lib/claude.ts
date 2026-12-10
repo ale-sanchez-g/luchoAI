@@ -3,12 +3,12 @@ import OpenAI from 'openai';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { HfInference } from '@huggingface/inference';
 import { jsonrepair } from 'jsonrepair';
-import type { Message, PlayerProfile, TrainingPlan, AIProviderConfig } from '@/types';
+import type { Message, TeamProfile, TrainingPlan, AIProviderConfig } from '@/types';
 import { buildSystemPrompt, buildTrainingPlanPrompt } from './prompts';
 import { FREE_PLAN_MODEL, withSupportedModel } from './providers';
 import type { ContextMessage } from './context';
 import { getFreeKey } from './free-key';
-import { screenCoachReply, screenPlayerMessage } from './guardrails';
+import { screenCoachReply, screenUserMessage } from './guardrails';
 import {
   getFreePlansLeft,
   getFreeQuestionsLeft,
@@ -80,7 +80,7 @@ async function sendMessageAnthropic(
   config: AIProviderConfig,
   history: Message[],
   newUserMessage: string,
-  playerProfile: PlayerProfile | null,
+  teamProfile: TeamProfile | null,
   contextMessages: ContextMessage[] = [],
 ): Promise<string> {
   const client = new Anthropic({ apiKey: config.apiKey, dangerouslyAllowBrowser: true });
@@ -88,7 +88,7 @@ async function sendMessageAnthropic(
   const response = await client.messages.create({
     model: config.model,
     max_tokens: 1024,
-    system: buildSystemPrompt(playerProfile),
+    system: buildSystemPrompt(teamProfile),
     messages: [
       ...contextMessages.map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content })),
       ...context.map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content })),
@@ -102,7 +102,7 @@ async function sendMessageAnthropic(
 
 async function generateTrainingPlanAnthropic(
   config: AIProviderConfig,
-  playerProfile: PlayerProfile,
+  teamProfile: TeamProfile,
   contextMessages: ContextMessage[] = [],
 ): Promise<TrainingPlan> {
   const client = new Anthropic({ apiKey: config.apiKey, dangerouslyAllowBrowser: true });
@@ -111,10 +111,10 @@ async function generateTrainingPlanAnthropic(
   const response = await client.messages.create({
     model: config.model,
     max_tokens: 2048,
-    system: buildSystemPrompt(playerProfile),
+    system: buildSystemPrompt(teamProfile),
     messages: [
       ...contextMessages.map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content })),
-      { role: 'user', content: buildTrainingPlanPrompt(playerProfile) },
+      { role: 'user', content: buildTrainingPlanPrompt(teamProfile) },
     ],
   });
   const block = response.content.find((b) => b.type === 'text');
@@ -129,7 +129,7 @@ async function sendMessageOpenAI(
   config: AIProviderConfig,
   history: Message[],
   newUserMessage: string,
-  playerProfile: PlayerProfile | null,
+  teamProfile: TeamProfile | null,
   contextMessages: ContextMessage[] = [],
 ): Promise<string> {
   const client = new OpenAI({ apiKey: config.apiKey, dangerouslyAllowBrowser: true });
@@ -138,7 +138,7 @@ async function sendMessageOpenAI(
     model: config.model,
     max_tokens: 1024,
     messages: [
-      { role: 'system', content: buildSystemPrompt(playerProfile) },
+      { role: 'system', content: buildSystemPrompt(teamProfile) },
       ...contextMessages.map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content })),
       ...context.map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content })),
       { role: 'user', content: newUserMessage },
@@ -151,7 +151,7 @@ async function sendMessageOpenAI(
 
 async function generateTrainingPlanOpenAI(
   config: AIProviderConfig,
-  playerProfile: PlayerProfile,
+  teamProfile: TeamProfile,
   contextMessages: ContextMessage[] = [],
 ): Promise<TrainingPlan> {
   const client = new OpenAI({ apiKey: config.apiKey, dangerouslyAllowBrowser: true });
@@ -160,9 +160,9 @@ async function generateTrainingPlanOpenAI(
     max_tokens: 2048,
     response_format: { type: 'json_object' },
     messages: [
-      { role: 'system', content: buildSystemPrompt(playerProfile) },
+      { role: 'system', content: buildSystemPrompt(teamProfile) },
       ...contextMessages.map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content })),
-      { role: 'user', content: buildTrainingPlanPrompt(playerProfile) },
+      { role: 'user', content: buildTrainingPlanPrompt(teamProfile) },
     ],
   });
   const content = response.choices[0]?.message?.content;
@@ -177,13 +177,13 @@ async function sendMessageGemini(
   config: AIProviderConfig,
   history: Message[],
   newUserMessage: string,
-  playerProfile: PlayerProfile | null,
+  teamProfile: TeamProfile | null,
   contextMessages: ContextMessage[] = [],
 ): Promise<string> {
   const genAI = new GoogleGenerativeAI(config.apiKey);
   const model = genAI.getGenerativeModel({
     model: config.model,
-    systemInstruction: buildSystemPrompt(playerProfile),
+    systemInstruction: buildSystemPrompt(teamProfile),
   });
   const context = history.slice(-MAX_CONTEXT_MESSAGES);
   const chat = model.startChat({
@@ -204,13 +204,13 @@ async function sendMessageGemini(
 
 async function generateTrainingPlanGemini(
   config: AIProviderConfig,
-  playerProfile: PlayerProfile,
+  teamProfile: TeamProfile,
   contextMessages: ContextMessage[] = [],
 ): Promise<TrainingPlan> {
   const genAI = new GoogleGenerativeAI(config.apiKey);
   const model = genAI.getGenerativeModel({
     model: config.model,
-    systemInstruction: buildSystemPrompt(playerProfile),
+    systemInstruction: buildSystemPrompt(teamProfile),
     generationConfig: { responseMimeType: 'application/json' },
   });
   const result = await model.generateContent({
@@ -219,7 +219,7 @@ async function generateTrainingPlanGemini(
         role: m.role === 'assistant' ? 'model' : 'user',
         parts: [{ text: m.content }],
       })),
-      { role: 'user', parts: [{ text: buildTrainingPlanPrompt(playerProfile) }] },
+      { role: 'user', parts: [{ text: buildTrainingPlanPrompt(teamProfile) }] },
     ],
   });
   const plan = validateTrainingPlan(JSON.parse(result.response.text()));
@@ -232,7 +232,7 @@ async function sendMessageHuggingFace(
   config: AIProviderConfig,
   history: Message[],
   newUserMessage: string,
-  playerProfile: PlayerProfile | null,
+  teamProfile: TeamProfile | null,
   contextMessages: ContextMessage[] = [],
 ): Promise<string> {
   const hf = new HfInference(config.apiKey);
@@ -241,7 +241,7 @@ async function sendMessageHuggingFace(
     model: config.model,
     max_tokens: 1024,
     messages: [
-      { role: 'system', content: buildSystemPrompt(playerProfile) },
+      { role: 'system', content: buildSystemPrompt(teamProfile) },
       ...contextMessages.map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content })),
       ...context.map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content })),
       { role: 'user', content: newUserMessage },
@@ -254,7 +254,7 @@ async function sendMessageHuggingFace(
 
 async function generateTrainingPlanHuggingFace(
   config: AIProviderConfig,
-  playerProfile: PlayerProfile,
+  teamProfile: TeamProfile,
   contextMessages: ContextMessage[] = [],
 ): Promise<TrainingPlan> {
   const hf = new HfInference(config.apiKey);
@@ -262,9 +262,9 @@ async function generateTrainingPlanHuggingFace(
     model: config.model,
     max_tokens: 2048,
     messages: [
-      { role: 'system', content: buildSystemPrompt(playerProfile) },
+      { role: 'system', content: buildSystemPrompt(teamProfile) },
       ...contextMessages.map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content })),
-      { role: 'user', content: buildTrainingPlanPrompt(playerProfile) },
+      { role: 'user', content: buildTrainingPlanPrompt(teamProfile) },
     ],
   });
   const content = response.choices[0]?.message?.content;
@@ -281,13 +281,13 @@ export async function sendMessage(
   savedConfig: AIProviderConfig,
   history: Message[],
   newUserMessage: string,
-  playerProfile: PlayerProfile | null,
+  teamProfile: TeamProfile | null,
   contextMessages: ContextMessage[] = [],
 ): Promise<string> {
-  const blockedReply = screenPlayerMessage(newUserMessage);
+  const blockedReply = screenUserMessage(newUserMessage);
   if (blockedReply) return blockedReply;
   const reply = await withFreeAllowance(savedConfig, 'question', (resolved) =>
-    dispatchSendMessage(withSupportedModel(resolved), history, newUserMessage, playerProfile, contextMessages),
+    dispatchSendMessage(withSupportedModel(resolved), history, newUserMessage, teamProfile, contextMessages),
   );
   return screenCoachReply(reply);
 }
@@ -296,44 +296,44 @@ function dispatchSendMessage(
   providerConfig: AIProviderConfig,
   history: Message[],
   newUserMessage: string,
-  playerProfile: PlayerProfile | null,
+  teamProfile: TeamProfile | null,
   contextMessages: ContextMessage[],
 ): Promise<string> {
   switch (providerConfig.provider) {
     case 'anthropic':
-      return sendMessageAnthropic(providerConfig, history, newUserMessage, playerProfile, contextMessages);
+      return sendMessageAnthropic(providerConfig, history, newUserMessage, teamProfile, contextMessages);
     case 'openai':
-      return sendMessageOpenAI(providerConfig, history, newUserMessage, playerProfile, contextMessages);
+      return sendMessageOpenAI(providerConfig, history, newUserMessage, teamProfile, contextMessages);
     case 'gemini':
-      return sendMessageGemini(providerConfig, history, newUserMessage, playerProfile, contextMessages);
+      return sendMessageGemini(providerConfig, history, newUserMessage, teamProfile, contextMessages);
     case 'huggingface':
-      return sendMessageHuggingFace(providerConfig, history, newUserMessage, playerProfile, contextMessages);
+      return sendMessageHuggingFace(providerConfig, history, newUserMessage, teamProfile, contextMessages);
   }
 }
 
 export async function generateTrainingPlan(
   savedConfig: AIProviderConfig,
-  playerProfile: PlayerProfile,
+  teamProfile: TeamProfile,
   contextMessages: ContextMessage[] = [],
 ): Promise<TrainingPlan> {
   return withFreeAllowance(savedConfig, 'plan', (resolved) =>
-    dispatchTrainingPlan(withSupportedModel(resolved), playerProfile, contextMessages),
+    dispatchTrainingPlan(withSupportedModel(resolved), teamProfile, contextMessages),
   );
 }
 
 function dispatchTrainingPlan(
   providerConfig: AIProviderConfig,
-  playerProfile: PlayerProfile,
+  teamProfile: TeamProfile,
   contextMessages: ContextMessage[],
 ): Promise<TrainingPlan> {
   switch (providerConfig.provider) {
     case 'anthropic':
-      return generateTrainingPlanAnthropic(providerConfig, playerProfile, contextMessages);
+      return generateTrainingPlanAnthropic(providerConfig, teamProfile, contextMessages);
     case 'openai':
-      return generateTrainingPlanOpenAI(providerConfig, playerProfile, contextMessages);
+      return generateTrainingPlanOpenAI(providerConfig, teamProfile, contextMessages);
     case 'gemini':
-      return generateTrainingPlanGemini(providerConfig, playerProfile, contextMessages);
+      return generateTrainingPlanGemini(providerConfig, teamProfile, contextMessages);
     case 'huggingface':
-      return generateTrainingPlanHuggingFace(providerConfig, playerProfile, contextMessages);
+      return generateTrainingPlanHuggingFace(providerConfig, teamProfile, contextMessages);
   }
 }

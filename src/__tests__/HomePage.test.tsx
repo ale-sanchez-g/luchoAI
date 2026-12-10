@@ -1,6 +1,6 @@
-import '@testing-library/jest-dom';
 import fs from 'fs';
 import path from 'path';
+import '@testing-library/jest-dom';
 import { render, screen, within } from '@testing-library/react';
 import HomePage from '@/app/page';
 import { encodeFreeKey } from '@/lib/free-key';
@@ -10,10 +10,10 @@ jest.mock('next/navigation', () => ({
 }));
 
 const STEP_TITLES = [
-  'Switch on your AI coach',
-  'Make your player profile',
-  'Train with your coach',
-  'Play, think and check in',
+  'Switch on your AI assistant',
+  'Tell us about your team',
+  'Get a plan you can run',
+  'Ask when you are stuck',
 ];
 
 function stepsList(): HTMLElement {
@@ -31,21 +31,25 @@ describe('HomePage', () => {
   it('says what LuchoAI is and who it is for', () => {
     render(<HomePage />);
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Your football coach, in your pocket' }),
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'Never wonder what to run at training again',
+      }),
     ).toBeInTheDocument();
-    expect(screen.getByText('For football players aged 8 to 18')).toBeInTheDocument();
+    expect(screen.getByText('For parents who coach their child’s team')).toBeInTheDocument();
+    expect(screen.queryByText(/aged 8 to 18/)).toBeNull();
   });
 
   it('has the menu, so every page is one tap away', () => {
     render(<HomePage />);
     const nav = within(screen.getByRole('banner')).getByRole('navigation');
-    expect(within(nav).getByRole('link', { name: 'Training' })).toHaveAttribute(
+    expect(within(nav).getByRole('link', { name: 'Plans' })).toHaveAttribute(
       'href',
       '/training',
     );
   });
 
-  it('starts new players at set-up and links to the steps', () => {
+  it('starts new coaches at set-up and links to the steps', () => {
     render(<HomePage />);
     const starts = screen.getAllByRole('link', { name: 'Get started' });
     expect(starts).toHaveLength(2);
@@ -68,15 +72,15 @@ describe('HomePage', () => {
     delete process.env.NEXT_PUBLIC_FREE_KEY_ENC;
     const { unmount } = render(<HomePage />);
     expect(screen.queryByText(/Try it free/)).not.toBeInTheDocument();
-    expect(within(stepsList()).getByText(/A grown-up picks an AI company/)).toBeInTheDocument();
+    expect(within(stepsList()).getByText(/Pick an AI company/)).toBeInTheDocument();
     unmount();
 
     process.env.NEXT_PUBLIC_FREE_KEY_ENC = encodeFreeKey('AIza-test-key-for-the-home-page');
     render(<HomePage />);
     expect(
-      within(stepsList()).getByText(/Tap “Try it free” for 5 questions and 2 training plans/),
+      within(stepsList()).getByText(/Tap “Try it free” for 5 questions and 2 session plans/),
     ).toBeInTheDocument();
-    expect(screen.getByText(/try 5 questions and 2 training plans for free/)).toBeInTheDocument();
+    expect(screen.getByText(/try 5 questions and 2 session plans for free/)).toBeInTheDocument();
   });
 
   it('says which parts need an AI key and links to each one', () => {
@@ -89,24 +93,25 @@ describe('HomePage', () => {
       href: within(card).getByRole('link').getAttribute('href'),
     }));
     expect(summary).toEqual([
-      { title: 'Coach chat', tag: 'Uses your AI key', href: '/coach' },
-      { title: 'Training plans', tag: 'Uses your AI key', href: '/training' },
-      { title: 'Games and Game IQ', tag: 'No AI key needed', href: '/games' },
-      { title: 'Wellbeing', tag: 'No AI key needed', href: '/wellbeing' },
+      { title: 'Session plans', tag: 'Uses your AI key', href: '/training' },
+      { title: 'Ask the coach', tag: 'Uses your AI key', href: '/coach' },
+      { title: 'Game ideas', tag: 'No AI key needed', href: '/games' },
+      { title: 'Your team', tag: 'No AI key needed', href: '/profile' },
     ]);
   });
 
-  it('tells grown-ups where data lives and that check-ins stay on the device', () => {
+  it('tells coaches where data lives and that no child’s details are kept', () => {
     render(<HomePage />);
-    const section = screen.getByRole('region', { name: 'For parents, carers and coaches' });
+    const section = screen.getByRole('region', { name: 'Looking after your players' });
     expect(within(section).getByText(/saved in this browser, on this device/)).toBeInTheDocument();
-    expect(within(section).getByText(/never sent to the AI/)).toBeInTheDocument();
+    expect(within(section).getByText(/No children’s details/)).toBeInTheDocument();
+    expect(within(section).getByText(/welfare officer/)).toBeInTheDocument();
     expect(within(section).getByText(/set a spending limit/)).toBeInTheDocument();
   });
 
-  it('links to the privacy page for grown-ups, in the answers and in the footer', () => {
+  it('links to the privacy page for coaches, in the answers and in the footer', () => {
     render(<HomePage />);
-    const grownUps = screen.getByRole('region', { name: 'For parents, carers and coaches' });
+    const grownUps = screen.getByRole('region', { name: 'Looking after your players' });
     const questions = screen.getByRole('region', { name: 'Questions' });
     for (const section of [grownUps, questions]) {
       expect(within(section).getByRole('link', { name: /Read the privacy page/ })).toHaveAttribute(
@@ -121,11 +126,11 @@ describe('HomePage', () => {
     );
   });
 
-  it('is honest that questions and the profile go to the AI company', () => {
+  it('is honest that questions and the team profile go to the AI company', () => {
     render(<HomePage />);
     const section = screen.getByRole('region', { name: 'Questions' });
     expect(
-      within(section).getByText(/your question and profile go to the AI company you picked/),
+      within(section).getByText(/your question and team profile go to the AI company you picked/),
     ).toBeInTheDocument();
   });
 
@@ -137,10 +142,11 @@ describe('HomePage', () => {
       s.textContent?.replace(/\+$/, ''),
     );
     expect(questions).toEqual([
+      'Who is LuchoAI for?',
       'What is an AI key?',
       'Does it cost anything?',
       'Where is my information saved?',
-      'Who is LuchoAI for?',
+      'Does it replace coaching courses and club rules?',
     ]);
   });
 
@@ -154,9 +160,15 @@ describe('HomePage', () => {
     }
   });
 
-  it('tours the same four steps in the video as the page lists', () => {
-    // The video's captions and voice-over come from its narration, which opens each step with
-    // "Step n: <title>." (scripts/how-it-works-video.mjs reads the steps from there too).
+  it('does not talk to children or mention the removed features', () => {
+    const { container } = render(<HomePage />);
+    const text = container.textContent ?? '';
+    expect(text).not.toMatch(/Game IQ|Wellbeing|helpline|player profile/);
+  });
+
+  it('has a tour video whose narration opens each step with the same title as the page', () => {
+    const { container } = render(<HomePage />);
+    expect(container.querySelector('button, video')).not.toBeNull();
     const lines: { text: string }[] = JSON.parse(
       fs.readFileSync(path.resolve(__dirname, '../../scripts/tour-voice/lines.json'), 'utf8'),
     );

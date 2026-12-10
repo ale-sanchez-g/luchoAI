@@ -70,7 +70,7 @@ const server = http.createServer((req, res) => {
 await new Promise((r) => server.listen(0, r));
 const base = `http://localhost:${server.address().port}`;
 
-const ROUTES = ['/', '/coach/', '/training/', '/games/', '/wellbeing/', '/profile/', '/privacy/'];
+const ROUTES = ['/', '/coach/', '/training/', '/games/', '/profile/', '/privacy/'];
 const NOT_FOUND = '/no-such-page/';
 
 const VIEWPORTS = [
@@ -79,33 +79,22 @@ const VIEWPORTS = [
   { name: 'desktop', width: 1280, height: 800 },
 ];
 
-const RETURNING_PLAYER = {
+const RETURNING_COACH = {
   luchoai_provider_config: JSON.stringify({
     provider: 'anthropic',
     model: 'claude-opus-4-8',
     apiKey: 'sk-ant-e2e',
   }),
-  luchoai_player_profile: JSON.stringify({
-    name: 'Lucho',
-    age: 12,
-    position: 'midfielder',
+  luchoai_team_profile: JSON.stringify({
+    teamName: 'Tigers',
+    age: 9,
+    squadSize: 12,
     skillLevel: 'beginner',
-    goals: ['Better first touch'],
-    weaknesses: [],
+    coachExperience: 'first-time',
+    sessionMinutes: 60,
+    equipment: ['cones', 'bibs'],
+    goals: ['Passing'],
   }),
-};
-
-function today() {
-  const d = new Date();
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
-
-const LOW_MOOD_CHECK_IN = {
-  date: today(),
-  mood: 1,
-  balance: { sleep: 1, football: 2, school: 2, people: 2, fun: 1 },
-  proudOf: '',
 };
 
 const COACH_REPLY =
@@ -460,7 +449,7 @@ for (const vp of VIEWPORTS) {
     const context = await newPlayerContext(
       browser,
       vp,
-      visitor === 'returning' ? RETURNING_PLAYER : null,
+      visitor === 'returning' ? RETURNING_COACH : null,
     );
     const decoder = await context.newPage();
     const page = await context.newPage();
@@ -473,7 +462,7 @@ for (const vp of VIEWPORTS) {
 
   console.log(`\n== screens behind a tap / ${vp.name} ==`);
   {
-    const context = await newPlayerContext(browser, vp, RETURNING_PLAYER);
+    const context = await newPlayerContext(browser, vp, RETURNING_COACH);
     const decoder = await context.newPage();
     const page = await context.newPage();
     await page.route('https://api.anthropic.com/**', (route) =>
@@ -489,63 +478,54 @@ for (const vp of VIEWPORTS) {
     await context.close();
   }
   {
-    const context = await newPlayerContext(browser, vp, RETURNING_PLAYER);
+    const context = await newPlayerContext(browser, vp, RETURNING_COACH);
     const decoder = await context.newPage();
     const page = await context.newPage();
     await page.route('https://api.anthropic.com/**', (route) =>
       route.fulfill(anthropicReply(JSON.stringify(PLAN))),
     );
     await page.goto(`${base}/training/`, { waitUntil: 'networkidle' });
-    await page.getByRole('button', { name: /Generate Plan|Regenerate/ }).click();
+    await page.getByRole('button', { name: /Make my plan|Regenerate/ }).click();
     await page.getByRole('button', { name: 'Save this plan' }).waitFor();
     await audit(page, decoder, `training plan ${vp.name}`, '/training/', vp);
     await context.close();
   }
   {
-    const context = await newPlayerContext(browser, vp, RETURNING_PLAYER);
+    const context = await newPlayerContext(browser, vp, RETURNING_COACH);
     const decoder = await context.newPage();
     const page = await context.newPage();
     await page.goto(`${base}/games/`, { waitUntil: 'networkidle' });
-    await page.getByRole('tab', { name: 'Game IQ' }).click();
-    await page
-      .getByRole('button', { name: /Move into Space.*(situations · Play|· Play again)/ })
-      .click();
-    await page.getByRole('button', { name: /^A\. / }).waitFor();
-    await audit(page, decoder, `game iq situation ${vp.name}`, '/games/', vp);
-    for (let i = 0; i < 3; i += 1) {
-      await page.getByRole('button', { name: /^A\. / }).click();
-      await page.getByRole('button', { name: /Next situation|See my score/ }).click();
-    }
-    await page.getByRole('button', { name: 'Start' }).click();
-    await page.getByRole('button', { name: 'GO!' }).waitFor();
-    await audit(page, decoder, `game iq GO! button ${vp.name}`, '/games/', vp);
-    await page.getByRole('button', { name: 'GO!' }).click();
-    await page.getByRole('status').waitFor();
-    await audit(page, decoder, `game iq feedback ${vp.name}`, '/games/', vp);
+    await page.getByRole('heading', { name: /game ideas/ }).waitFor();
+    await audit(page, decoder, `game ideas ${vp.name}`, '/games/', vp);
+    await page.locator('details > summary').nth(1).click();
+    await audit(page, decoder, `game idea open ${vp.name}`, '/games/', vp);
     await context.close();
   }
   {
-    const context = await newPlayerContext(browser, vp, {
-      ...RETURNING_PLAYER,
-      luchoai_wellbeing_checkins: JSON.stringify([LOW_MOOD_CHECK_IN]),
-    });
+    const context = await newPlayerContext(browser, vp, RETURNING_COACH);
     const decoder = await context.newPage();
     const page = await context.newPage();
-    await page.goto(`${base}/wellbeing/`, { waitUntil: 'networkidle' });
-    await page.getByText('It sounds like things are tough right now.').waitFor();
-    await audit(page, decoder, `wellbeing support ${vp.name}`, '/wellbeing/', vp);
+    await page.goto(`${base}/profile/`, { waitUntil: 'networkidle' });
+    await page.getByRole('heading', { name: 'Your team' }).waitFor();
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await page.getByRole('navigation', { name: 'Next steps' }).waitFor();
+    await audit(page, decoder, `team saved ${vp.name}`, '/profile/', vp);
+    await page.getByLabel('Usual age').fill('x');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await page.getByRole('alert').filter({ hasText: 'usual age' }).waitFor();
+    await audit(page, decoder, `team error ${vp.name}`, '/profile/', vp);
     await context.close();
   }
   // Below 768px the header's links live in a full-screen menu behind the three-line button.
   if (vp.width < 768) {
-    const context = await newPlayerContext(browser, vp, RETURNING_PLAYER);
+    const context = await newPlayerContext(browser, vp, RETURNING_COACH);
     const decoder = await context.newPage();
     const page = await context.newPage();
-    await page.goto(`${base}/wellbeing/`, { waitUntil: 'networkidle' });
+    await page.goto(`${base}/profile/`, { waitUntil: 'networkidle' });
     await page.getByRole('button', { name: 'Menu', exact: true }).click();
     await page.getByRole('dialog', { name: 'Menu' }).waitFor();
     await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
-    await audit(page, decoder, `header menu open ${vp.name}`, '/wellbeing/', vp);
+    await audit(page, decoder, `header menu open ${vp.name}`, '/profile/', vp);
     await context.close();
   }
 }

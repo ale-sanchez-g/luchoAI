@@ -47,14 +47,13 @@ const base = `http://localhost:${server.address().port}`;
 
 const ROUTES = [
   { path: '/', current: 'Home' },
-  { path: '/coach/', current: 'Coach' },
-  { path: '/training/', current: 'Training' },
+  { path: '/training/', current: 'Plans' },
+  { path: '/coach/', current: 'Ask' },
   { path: '/games/', current: 'Games' },
-  { path: '/wellbeing/', current: 'Wellbeing' },
-  { path: '/profile/', current: 'Profile' },
+  { path: '/profile/', current: 'Team' },
   { path: '/privacy/', current: null },
 ];
-const PAGES = ['Home', 'Coach', 'Training', 'Games', 'Wellbeing', 'Profile'];
+const PAGES = ['Home', 'Plans', 'Ask', 'Games', 'Team'];
 
 const PHONES = [
   { name: 'small-320', width: 320, height: 568 },
@@ -65,20 +64,22 @@ const WIDE = [
   { name: 'desktop', width: 1280, height: 800 },
 ];
 
-// Returning players see the header on every page; first-run set-up screens have none.
-const RETURNING_PLAYER = {
+// Returning coaches see the header on every page; first-run set-up screens have none.
+const RETURNING_COACH = {
   luchoai_provider_config: JSON.stringify({
     provider: 'anthropic',
     model: 'claude-opus-4-8',
     apiKey: 'sk-ant-e2e',
   }),
-  luchoai_player_profile: JSON.stringify({
-    name: 'Lucho',
-    age: 12,
-    position: 'midfielder',
+  luchoai_team_profile: JSON.stringify({
+    teamName: 'Tigers',
+    age: 9,
+    squadSize: 12,
     skillLevel: 'beginner',
-    goals: ['Better first touch'],
-    weaknesses: [],
+    coachExperience: 'first-time',
+    sessionMinutes: 60,
+    equipment: ['cones', 'bibs'],
+    goals: ['Passing'],
   }),
 };
 
@@ -108,7 +109,7 @@ async function open(viewport, route, options = {}) {
   await context.route(/^https:\/\/(?!localhost)/, (r) => r.abort());
   await context.addInitScript((items) => {
     for (const [key, value] of Object.entries(items)) localStorage.setItem(key, value);
-  }, RETURNING_PLAYER);
+  }, RETURNING_COACH);
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -168,7 +169,7 @@ for (const vp of [...PHONES, ...WIDE]) {
       }
       const state = await pageState(page);
       assert(state.sideways <= 0, `sideways scroll of ${state.sideways}px`);
-      if (route.path === '/wellbeing/' || route.path === '/coach/') {
+      if (route.path === '/profile/' || route.path === '/coach/') {
         const name = route.path.replace(/\W/g, '');
         await page.screenshot({ path: path.join(SHOTS, `header-${vp.name}-${name}.png`) });
       }
@@ -184,7 +185,7 @@ for (const vp of PHONES) {
   console.log(`\n== the menu / ${vp.name} ==`);
 
   await step(`menu covers the screen and marks the page you are on (${vp.name})`, async () => {
-    const { context, page, errors } = await open(vp, '/wellbeing/');
+    const { context, page, errors } = await open(vp, '/profile/');
     const buttonBox = await menuButton(page).boundingBox();
     await openMenu(page);
     assert(
@@ -209,7 +210,7 @@ for (const vp of PHONES) {
       assert(r.y + r.height <= vp.height, `${await link.textContent()} is below the screen`);
     }
     const current = await menu(page).locator('[aria-current="page"]').allTextContents();
-    assert(current.join() === 'Wellbeing', `marked as current: ${current.join()}`);
+    assert(current.join() === 'Team', `marked as current: ${current.join()}`);
     const inside = await page.evaluate(() =>
       document.querySelector('header dialog').contains(document.activeElement),
     );
@@ -222,7 +223,7 @@ for (const vp of PHONES) {
   });
 
   await step(`the page under the menu stays still (${vp.name})`, async () => {
-    const { context, page } = await open(vp, '/wellbeing/');
+    const { context, page } = await open(vp, '/profile/');
     await openMenu(page);
     assert((await pageState(page)).pageOverflow === 'hidden', 'the page can still scroll');
     await page.mouse.move(vp.width / 2, vp.height - 40);
@@ -278,7 +279,7 @@ for (const vp of PHONES) {
     await page.evaluate(() => {
       window.__sameDocument = true;
     });
-    for (const [name, target] of [['Games', '/games/'], ['Coach', '/coach/'], ['Home', '/']]) {
+    for (const [name, target] of [['Games', '/games/'], ['Ask', '/coach/'], ['Home', '/']]) {
       await openMenu(page);
       await menu(page).getByRole('link', { name, exact: true }).click();
       await page.waitForURL(`${base}${target}`);
@@ -312,9 +313,9 @@ for (const vp of PHONES) {
 }
 
 await step('a phone turned sideways can still reach every link in the menu', async () => {
-  const { context, page } = await open({ width: 568, height: 320 }, '/wellbeing/');
+  const { context, page } = await open({ width: 568, height: 320 }, '/profile/');
   await openMenu(page);
-  const last = menu(page).getByRole('link', { name: 'Profile' });
+  const last = menu(page).getByRole('link', { name: 'Team' });
   await last.scrollIntoViewIfNeeded();
   const box = await last.boundingBox();
   assert(box.y >= 0 && box.y + box.height <= 320, `Profile is at ${box.y}, out of reach`);

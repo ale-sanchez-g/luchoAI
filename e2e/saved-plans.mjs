@@ -77,7 +77,7 @@ for (const vp of [
     if (localStorage.getItem('seeded')) return;
     localStorage.setItem('seeded', '1');
     localStorage.setItem('luchoai_provider_config', JSON.stringify({ provider: 'anthropic', model: 'claude-opus-4-8', apiKey: 'sk-ant-e2e' }));
-    localStorage.setItem('luchoai_player_profile', JSON.stringify({ name: 'Lucho', age: 12, position: 'midfielder', skillLevel: 'beginner', goals: ['Better first touch'], weaknesses: [] }));
+    localStorage.setItem('luchoai_team_profile', JSON.stringify({ teamName: 'Tigers', age: 9, squadSize: 12, skillLevel: 'beginner', coachExperience: 'first-time', sessionMinutes: 60, equipment: ['cones'], goals: ['Passing'] }));
   });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -87,7 +87,7 @@ for (const vp of [
     if (over > 0) throw new Error(`horizontal scroll of ${over}px`);
   };
   const generate = async () => {
-    await page.getByRole('button', { name: /Generate Plan|Regenerate/ }).click();
+    await page.getByRole('button', { name: /Make my plan|Regenerate/ }).click();
     await page.getByRole('button', { name: /Save this plan/ }).waitFor();
   };
 

@@ -2,8 +2,8 @@ import '@testing-library/jest-dom';
 import { fireEvent, render, screen } from '@testing-library/react';
 import TrainingPlanView from '@/components/TrainingPlan';
 import { generateTrainingPlan } from '@/lib/claude';
-import { getPlayerProfile } from '@/lib/storage';
-import type { AIProviderConfig, PlayerProfile, TrainingPlan } from '@/types';
+import { TEAM } from './helpers/team';
+import type { AIProviderConfig, TrainingPlan } from '@/types';
 
 jest.mock('@/lib/claude', () => ({ generateTrainingPlan: jest.fn() }));
 jest.mock('@/lib/context', () => ({ loadContextBatches: jest.fn(() => Promise.resolve([])) }));
@@ -11,14 +11,14 @@ jest.mock('@/lib/context', () => ({ loadContextBatches: jest.fn(() => Promise.re
 const CONFIG: AIProviderConfig = { provider: 'anthropic', model: 'm', apiKey: 'sk-ant-test' };
 
 const PLAN: TrainingPlan = {
-  weeklyGoal: 'Try every spot on the pitch',
+  weeklyGoal: 'Pass and move as a team',
   generatedAt: new Date(2026, 10, 4),
-  sessions: ['At the front', 'In the middle', 'At the back', 'In goal'].map((spot, i) => ({
-    id: `session-${i + 1}`,
-    title: `Session ${i + 1}`,
-    duration: 35,
-    focus: `${spot}: games`,
-    notes: 'Rest a day after.',
+  sessions: [1, 2, 3, 4].map((week) => ({
+    id: `session-${week}`,
+    title: `Passing, part ${week}`,
+    duration: 60,
+    focus: 'Passing in pairs',
+    notes: 'Watch for children standing still.',
     drills: [
       { name: 'Game', duration: 10, description: 'Play.', coachingPoints: ['Have fun'] },
       { name: 'Weave', duration: 5, description: 'Go.', coachingPoints: [], setup: 'slalom' },
@@ -27,63 +27,33 @@ const PLAN: TrainingPlan = {
   })),
 };
 
-const MIA: PlayerProfile = {
-  name: 'Mia',
-  age: 9,
-  position: 'all-round',
-  exploring: true,
-  skillLevel: 'beginner',
-  goals: [],
-  weaknesses: [],
-};
-
-async function showPlan(profile: PlayerProfile, onProfileChange = jest.fn()): Promise<void> {
+async function showPlan(): Promise<void> {
   (generateTrainingPlan as jest.Mock).mockResolvedValue(PLAN);
-  render(
-    <TrainingPlanView
-      providerConfig={CONFIG}
-      playerProfile={profile}
-      onProfileChange={onProfileChange}
-    />,
-  );
-  fireEvent.click(screen.getByRole('button', { name: 'Generate Plan' }));
-  await screen.findByText('Try every spot on the pitch');
+  render(<TrainingPlanView providerConfig={CONFIG} teamProfile={TEAM} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Make my plan' }));
+  await screen.findByText('Pass and move as a team');
 }
 
-describe('TrainingPlanView explorer week', () => {
+describe('TrainingPlanView', () => {
   beforeEach(() => localStorage.clear());
 
-  it('marks the plan as an explorer week and asks which spot was the most fun', async () => {
-    await showPlan(MIA);
-    expect(screen.getByText('Explorer week')).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { name: 'Which spot was the most fun?' }),
-    ).toBeInTheDocument();
+  it('asks for a team before it makes a plan', () => {
+    render(<TrainingPlanView providerConfig={CONFIG} teamProfile={null} />);
+    expect(screen.getByText(/Tell us about your team first/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Make my plan' })).toBeNull();
   });
 
-  it('leans the next plan on the favourite spot and keeps exploring', async () => {
-    const onProfileChange = jest.fn();
-    await showPlan(MIA, onProfileChange);
-    fireEvent.click(screen.getByRole('radio', { name: 'In goal' }));
-    const updated = { ...MIA, position: 'goalkeeper', exploring: true };
-    expect(onProfileChange).toHaveBeenCalledWith(updated);
-    expect(getPlayerProfile()).toEqual(updated);
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Got it! Your next plan leans on goalkeeping, with one session in a different spot.',
-    );
+  it('shows four sessions, one for each week', async () => {
+    await showPlan();
+    expect(generateTrainingPlan).toHaveBeenCalledWith(CONFIG, TEAM, []);
+    for (const week of [1, 2, 3, 4]) expect(screen.getByText(`Week ${week}`)).toBeInTheDocument();
+    expect(screen.getByText('Goal for the 4 weeks')).toBeInTheDocument();
   });
 
-  it('keeps trying every spot when they liked them all', async () => {
-    await showPlan({ ...MIA, position: 'midfielder' });
-    fireEvent.click(screen.getByRole('radio', { name: 'All of them!' }));
-    expect(getPlayerProfile()?.position).toBe('all-round');
-    expect(screen.getByRole('status')).toHaveTextContent('keeps trying every spot');
-  });
-
-  it('does not ask a player who is settled in their position', async () => {
-    await showPlan({ ...MIA, position: 'defender', exploring: false });
-    expect(screen.queryByText('Explorer week')).toBeNull();
-    expect(screen.queryByText('Which spot was the most fun?')).toBeNull();
+  it('no longer asks about favourite positions or explorer weeks', async () => {
+    await showPlan();
+    expect(screen.queryByText(/Explorer week/)).toBeNull();
+    expect(screen.queryByText(/most fun/)).toBeNull();
   });
 });
 
@@ -91,7 +61,7 @@ describe('TrainingPlanView drill pictures', () => {
   beforeEach(() => localStorage.clear());
 
   it('shows a picture only for drills with a setup the app can draw', async () => {
-    await showPlan({ ...MIA, position: 'forward', exploring: false });
+    await showPlan();
     expect(screen.getAllByRole('img', { name: /in and out of a line of cones/ })).toHaveLength(4);
     expect(screen.getAllByRole('figure')).toHaveLength(4);
   });

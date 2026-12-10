@@ -35,7 +35,7 @@ const FPS = 30;
 const STAGE = { width: 405, height: 720 };
 const SCALE = 16 / 9;
 const CAPTION_HEIGHT = 104;
-// Wednesday 18 November 2026, 4:30 pm in Sydney.
+// Wednesday 18 November 2026, 4:30 pm in Sydney, a training-evening kind of time.
 const TOUR_TIME = new Date('2026-11-18T05:30:00Z');
 // The app's sticky header: scrolling never parks a target underneath it.
 const APP_HEADER = 56;
@@ -58,65 +58,59 @@ const AI_VOICE = 'Voice-over: AI-generated with Kokoro-82M (bf_emma)';
 const STEP_TITLE = /^Step (\d): (.+)\.$/;
 const STEPS = LINES.flatMap((line) => line.text.match(STEP_TITLE)?.[2] ?? []);
 const STEP_NOTES = [
-  'A grown-up adds an AI key',
-  'Five quick questions',
-  'Ask anything, get a weekly plan',
-  'Games, Game IQ and how you feel',
+  'Add an AI key',
+  'Age, squad, time and kit',
+  'Four sessions for your squad',
+  'Ask anything, get game ideas',
 ];
 
-const CHAT_REPLY = `Great question, Mia! A good first touch gives you time to pick your next move.
+const CHAT_REPLY = `Noisy groups are normal at this age. Here is a quick way to win them back:
 
-- **Look before it arrives.** Check over your shoulder so you know where to go.
-- **Soft foot.** Relax your foot as the ball lands, like catching an egg.
-- **Touch it into space.** Push it away from the defender, not under your feet.
+- **Agree a signal.** Say "Freeze!" and hold up a hand. Practise it once in the warm-up.
+- **Keep them busy.** Short turns and everyone with a ball mean less time to chat.
+- **Talk less, show more.** Give one instruction at a time, then let them try.
 
-Try 50 passes against a wall with both feet and count your clean touches. Then beat it!`;
+Reward the first group that freezes. Praise the children who listen, not the ones who talk.`;
 
 const drill = (name, duration, setup, description, coachingPoints) => ({
   name, duration, setup, description, coachingPoints,
 });
-// Mia is 11, so her profile starts as "still exploring" and the plan tries different spots.
-const COOL_DOWN = drill('Cool down', 8, 'cool-down', 'Walk, then stretch gently.', [
-  'Breathe slowly',
-]);
+const COOL_DOWN = drill('Cool-down chat', 8, 'cool-down',
+  'Everyone walks slowly, stretches, then sits for two minutes. Ask: what was your best pass?',
+  ['Praise effort, not results']);
 const PLAN = {
-  weeklyGoal: 'Try a new spot on the pitch each session, starting with a sharper first touch',
+  weeklyGoal: 'Help every child pass and receive with confidence, using both feet',
   sessions: [
     {
       id: 'session-1',
-      title: 'Midfield: soft first touch',
+      title: 'Week 1: Passing in pairs',
       duration: 45,
-      focus: 'Receiving with both feet',
-      notes: 'Take a rest day before the next session.',
+      focus: 'Passing',
+      notes: 'Watch for children standing still, and swap partners every few minutes.',
       drills: [
-        drill('Wall pass and control', 12, 'wall',
-          'Pass the ball against a wall, then stop it with the inside of your foot. ' +
-            'Swap feet every 10 passes.',
-          ['Relax your foot as the ball arrives', 'Look up before it comes back']),
-        drill('Gate turns', 15, 'gates',
-          'Set up two cones as a gate. Your helper passes, you take a touch through the gate ' +
-            'and turn.',
-          ['Open your body to see the gate', 'Touch it into space']),
-        drill('Cone dribble', 10, 'slalom',
-          'Dribble in and out of a line of cones using small touches, then dribble back.',
-          ['Keep the ball close', 'Use both feet']),
+        drill('Gates', 15, 'gates',
+          'Six pairs, each with two cones as a gate about 5 big steps from each partner. Pass ' +
+            'through the gate and swap ends after 10 passes.',
+          ['Say: soft foot, aim for the gate', 'Look for children who stop moving']),
+        drill('Cone dribble', 15, 'slalom',
+          'Everyone has a ball and weaves through a line of cones. Two lines of six children.',
+          ['Say: small touches', 'Encourage both feet']),
+        drill('Small-sided game', 22, 'passing-pair',
+          'Four teams of three play on two small pitches. Every pass must go to a teammate.',
+          ['Say: pass, then move', 'Rotate teams every 5 minutes']),
         COOL_DOWN,
       ],
     },
-    ...[
-      ['Up front: shoot and score', 'Finishing'],
-      ['At the back: win it back', 'Defending 1v1'],
-      ['Fun finish', 'Play anywhere'],
-    ].map(([title, focus], i) => ({
+    ...['Receiving the ball', 'Passing and moving', 'Fun finish'].map((title, i) => ({
       id: `session-${i + 2}`,
-      title,
+      title: `Week ${i + 2}: ${title}`,
       duration: 45,
-      focus,
-      notes: i === 2 ? 'A lighter session to end the week.' : 'Take a rest day after this one.',
+      focus: title,
+      notes: i === 2 ? 'A lighter session to end the block.' : 'Build on last week.',
       drills: [
-        drill('Ball mastery', 15, 'ball-mastery', 'Toe taps, sole rolls and pull-backs.',
+        drill('Ball mastery', 15, 'ball-mastery', 'Everyone has a ball: toe taps and rolls.',
           ['Stay on your toes']),
-        drill('Wall pass and turn', 22, 'wall', 'Pass, control and turn away from the wall.',
+        drill('Wall pass and turn', 22, 'wall', 'Pairs pass, control and turn.',
           ['Check your shoulder first']),
         COOL_DOWN,
       ],
@@ -374,7 +368,7 @@ await context.route(/^https?:\/\/(?!localhost)/, async (route) => {
     'access-control-allow-methods': 'POST, OPTIONS',
   };
   if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
-  const isPlan = (request.postData() ?? '').includes('1-week football training plan');
+  const isPlan = (request.postData() ?? '').includes('4-session training block');
   // Long enough to see the coach "typing" and the plan being made.
   await new Promise((r) => setTimeout(r, isPlan ? 1600 : 1500));
   return route.fulfill({
@@ -513,33 +507,8 @@ async function type(locator, text, delay = 70) {
   await locator.pressSequentially(text, { delay });
 }
 
-async function drag(from, to) {
-  await point(from);
-  await page.evaluate(() => window.tour.press(true));
-  await page.mouse.move(from.x, from.y);
-  await page.mouse.down();
-  await page.evaluate(() => window.tour.drag(true));
-  const moves = 28;
-  for (let i = 1; i <= moves; i += 1) {
-    const at = {
-      x: from.x + ((to.x - from.x) * i) / moves,
-      y: from.y + ((to.y - from.y) * i) / moves,
-    };
-    await page.mouse.move(at.x, at.y);
-    await page.evaluate((p) => window.tour.point(p.x, p.y), at);
-    await hold(28);
-  }
-  await hold(700);
-  await page.mouse.up();
-  await page.evaluate(() => {
-    window.tour.press(false);
-    window.tour.drag(false);
-  });
-}
-
 const heading = (name) => app.getByRole('heading', { level: 1, name }).waitFor();
 const choice = (text) => app.locator('label', { hasText: text }).first();
-const nextButton = () => app.getByRole('button', { name: /^(Next|Finish)$/ });
 
 // On a phone the header's links sit in a full-screen menu behind its three-line button.
 async function openFromMenu(name) {
@@ -579,117 +548,64 @@ try {
   }
   await say('step1-1');
   await say('step1-2');
-  await hold(700);
-  await tap(app.getByRole('button', { name: /Anthropic/ }), { pause: 600 });
-  await say('step1-3');
+  await tap(app.getByRole('button', { name: /Anthropic/ }), { pause: 400 });
   await type(app.getByLabel('AI key'), 'sk-ant-tour-video-key', 40);
   await hold(500);
   await tap(app.getByRole('button', { name: 'Start training' }));
 
-  // Step 2: the profile.
-  await heading('Who is setting up this profile?');
+  // Step 2: the team.
+  await heading('Tell us about your team');
   await say('step2-1');
+  await type(app.getByLabel(/Team name/), 'Tigers', 110);
   await say('step2-2');
-  await hold(700);
-  await tap(choice("I'm the player"), { pause: 300 });
-  await tap(nextButton());
-  await heading('About you');
-  await type(app.getByRole('textbox', { name: /first name/ }), 'Mia', 110);
-  await tap(choice(/^11$/), { pause: 300 });
-  await tap(nextButton());
-  await heading('Where do you play most, Mia?');
-  await tap(choice('Midfielder'), { pause: 300 });
-  await tap(nextButton());
-  await heading('How much do you play?');
-  await tap(choice('Rising'), { pause: 300 });
-  await tap(nextButton());
-  await heading('What do you want to work on?');
-  await tap(choice('Receiving and turning'), { pause: 250 });
-  await tap(choice('First touch'), { pause: 300 });
-  await tap(nextButton(), { thenHide: true });
-  await heading("You're all set, Mia!");
+  await type(app.getByLabel('Usual age'), '9', 150);
+  await type(app.getByLabel('Players'), '12', 150);
+  await tap(choice('Some experience'), { pause: 300 });
+  await tap(choice('A little experience'), { pause: 300 });
   await say('step2-3');
+  await tap(choice(/^45 min$/), { pause: 300 });
+  await tap(choice(/^Cones or markers$/), { pause: 250 });
+  await tap(choice(/^Bibs or two colours of shirt$/), { pause: 250 });
+  await tap(choice(/^Passing$/), { pause: 250 });
+  await say('step2-4');
+  await hold(900);
+  await tap(app.getByRole('button', { name: 'Save my team' }));
+  await app.getByRole('navigation', { name: 'Next steps' }).waitFor();
+  await reveal(app.getByRole('navigation', { name: 'Next steps' }));
   await hold(1500);
 
-  // Step 3: the coach, then a training plan. Each caption changes as the finger sets off, so
-  // the words lead the action.
+  // Step 3: the plan. Each caption changes as the finger sets off, so the words lead the action.
   await say('step3-1');
   await say('step3-2');
-  await tap(app.getByRole('link', { name: 'Ask my coach a question' }));
-  const message = app.getByRole('textbox', { name: 'Message to your coach' });
-  await message.waitFor();
-  await hold(500);
-  await type(message, 'How can I get a better first touch?', 45);
-  await tap(app.getByRole('button', { name: 'Send message' }), { thenHide: true });
-  await app.getByText(/Great question, Mia!/).waitFor();
-  await say('step3-3');
-  await hold(3000);
-
-  await say('step3-4');
-  await openFromMenu('Training');
-  const generate = app.getByRole('button', { name: 'Generate Plan' });
+  await tap(app.getByRole('link', { name: 'Make a training plan' }), { thenHide: true });
+  const generate = app.getByRole('button', { name: 'Make my plan' });
   await generate.waitFor();
   await hold(500);
   await tap(generate);
-  await app.getByRole('button', { name: 'Save this plan' }).waitFor();
-  await hold(600);
-  await say('step3-5');
-  await tap(app.getByRole('button', { name: 'Save this plan' }), { thenHide: true });
+  await app.getByText('Week 4', { exact: true }).waitFor();
+  await say('step3-3');
+  await hold(900);
+  await say('step3-4');
   await reveal(app.locator('figure svg[role="img"]').first());
-  await hold(2400);
+  await hold(1200);
 
-  // Step 4: games, Game IQ and the wellbeing check-in.
+  // Step 4: ask the coach, then the game ideas.
   await say('step4-1');
   await say('step4-2');
-  await openFromMenu('Games');
-  await app.getByRole('heading', { level: 1, name: "This week's games" }).waitFor();
-  await hold(2200);
+  await openFromMenu('Ask');
+  const message = app.getByRole('textbox', { name: 'Message to your coach' });
+  await message.waitFor();
+  await hold(500);
+  await type(message, 'How do I get a noisy group to listen?', 45);
+  await tap(app.getByRole('button', { name: 'Send message' }), { thenHide: true });
+  await app.getByText(/Noisy groups are normal/).waitFor();
   await say('step4-3');
-  await tap(app.getByRole('tab', { name: 'Game IQ' }));
-  const theme = /Move into Space.*(situations · Play|· Play again)/;
-  await tap(app.getByRole('button', { name: theme }));
-  const pitch = app.locator('svg[role="img"]');
-  const livePitch = app.locator('[data-live-pitch]');
-  await livePitch.waitFor();
-  // The question and the drag hint sit in a strip under the pitch: keep that strip on screen.
-  await alignBottom(livePitch);
-  await app.locator('[data-live-pitch][data-stage="decide"]').waitFor({ timeout: 15000 });
-  await alignBottom(livePitch);
-  await hold(300);
-  // "Move a few steps to the side", the best answer: drop YOU on the spot it stands for.
-  const spot = await app.locator('[data-marker="B"]').getAttribute('data-at');
-  const [x, y] = spot.split(',').map(Number);
-  const box = await pitch.boundingBox();
-  await drag(await centre(app.locator('[data-draggable]')), {
-    x: box.x + (x / 100) * box.width,
-    y: box.y + (y / 75) * box.height,
-  });
-  const feedback = app.getByRole('status').filter({ hasText: 'Great decision!' });
-  await feedback.waitFor();
+  await hold(1200);
   await say('step4-4');
-  await page.evaluate(() => window.tour.hideFinger());
-  await app.locator('[data-live-pitch][data-stage="done"]').waitFor({ timeout: 15000 });
-  await hold(1300);
-  await alignBottom(feedback);
-  await hold(1500);
-
-  await say('step4-5');
-  // On a phone Game IQ fills the screen, menu and all: back out to the games first.
-  await tap(app.getByRole('button', { name: /All games/ }), { pause: 500 });
-  await openFromMenu('Wellbeing');
-  await app.getByRole('heading', { name: 'Daily check-in' }).waitFor();
-  await reveal(app.getByRole('heading', { name: 'Daily check-in' }), 'top');
-  await tap(choice(/^Good$/), { pause: 300 });
-  const answers = ['Not really', 'Yes', 'Yes', 'Yes', 'Yes'];
-  for (const [i, answer] of answers.entries()) {
-    const option = app.locator('[role="radiogroup"]').nth(i).locator(`label[title="${answer}"]`);
-    await tap(option, { pause: 100, move: 0.3 });
-  }
-  await say('step4-6');
-  await tap(app.getByRole('button', { name: 'Save check-in' }), { thenHide: true });
-  await app.getByText('Balance boosters for you').waitFor();
-  await reveal(app.getByText('Balance boosters for you'));
-  await hold(2300);
+  await openFromMenu('Games');
+  await app.getByRole('heading', { level: 1, name: /This week.s game ideas/ }).waitFor();
+  await reveal(app.getByText('Run these this week'));
+  await hold(2500);
 
   await page.evaluate(() => window.tour.hideFinger());
   await voiceDone();

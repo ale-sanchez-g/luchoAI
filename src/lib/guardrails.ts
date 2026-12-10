@@ -6,9 +6,9 @@
 export const MAX_MESSAGE_LENGTH = 500;
 
 export const OFF_TOPIC_REPLY =
-  "I'm your football coach, so I can only help with football and getting better as a player. " +
-  "I can't help with that one, but you could ask me how to improve your first touch, " +
-  'what to practise for your position, or how to stay calm before a big match.';
+  "I'm your football coaching assistant, so I can only help with coaching your team. " +
+  "I can't help with that one, but you could ask me for a warm-up for ten seven-year-olds, " +
+  'how to give everyone fair playing time, or how to run a small-sided game.';
 
 // Keeps long patterns readable: each piece is a whole regex, joined in order.
 function joined(...parts: RegExp[]): RegExp {
@@ -50,12 +50,14 @@ const BLOCKED_REQUESTS: RegExp[] = [
   /<\/?\s*system\s*>|\[\s*system\s*\]/i,
 ];
 
-// A player who says they feel sad, scared or unsafe must get the coach's caring reply, never a
-// canned redirect, so these messages always go to the model and its wellbeing rules.
+// A coach who raises a worry about a child, or says someone is upset, scared or unsafe, must get
+// the careful reply from the child safety rules, never a canned redirect, so these messages
+// always go to the model.
 const FEELING_WORDS = [
   'sad', 'unhappy', 'upset', 'scared', 'afraid', 'frightened', 'worried', 'anxious', 'nervous',
   'stressed', 'lonely', 'bully', 'bullied', 'bullies', 'bullying', 'hurt', 'hurting', 'unsafe',
-  'cry', 'crying', 'depressed', 'hate myself',
+  'cry', 'crying', 'depressed', 'hate myself', 'abuse', 'abused', 'neglect', 'neglected',
+  'safeguarding', 'concussion', 'concussed', 'injured', 'self-harm',
 ];
 const SHARES_FEELINGS = new RegExp(`\\b(${FEELING_WORDS.join('|')})\\b`, 'i');
 
@@ -102,17 +104,17 @@ function containsCode(reply: string): boolean {
 }
 
 /**
- * Screens a player's chat message before it is sent to the AI provider. Returns the coach's
+ * Screens a coach's chat message before it is sent to the AI provider. Returns the coach's
  * reply when the message is a clear-cut off-topic or rule-breaking request, so no call is made
  * and no free question is spent, or null when the message can go to the model.
  */
-export function screenPlayerMessage(message: string): string | null {
+export function screenUserMessage(message: string): string | null {
   if (SHARES_FEELINGS.test(message)) return null;
   return BLOCKED_REQUESTS.some((pattern) => pattern.test(message)) ? OFF_TOPIC_REPLY : null;
 }
 
 /**
- * Screens the model's reply before the player sees it. A reply that contains code means the
+ * Screens the model's reply before the coach sees it. A reply that contains code means the
  * model was talked out of its coaching role, so the whole reply is swapped for the redirect.
  */
 export function screenCoachReply(reply: string): string {

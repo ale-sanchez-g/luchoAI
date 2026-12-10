@@ -14,7 +14,8 @@ import {
   US_SPELLINGS,
 } from '@/lib/game-library/safety';
 import { SKILL_AREAS } from '@/lib/game-library/skills';
-import type { GameTwist, LibraryGame, MatchMission, PlayerProfile, SkillArea } from '@/types';
+import { TEAM } from './helpers/team';
+import type { GameTwist, LibraryGame, MatchMission, TeamProfile, SkillArea } from '@/types';
 
 const ID_FORMAT = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const SKILL_IDS = SKILL_AREAS.map((s) => s.id);
@@ -317,12 +318,6 @@ describe('match missions', () => {
 });
 
 describe('a year of weekly plans', () => {
-  const positions: PlayerProfile['position'][] = [
-    'goalkeeper',
-    'defender',
-    'midfielder',
-    'forward',
-  ];
   const goalSets: string[][] = [
     ['Improve my first touch', 'Be a better dribbler'],
     ['Score more goals'],
@@ -332,15 +327,13 @@ describe('a year of weekly plans', () => {
     [],
   ];
 
-  function profileFor(i: number): PlayerProfile {
+  function profileFor(i: number): TeamProfile {
     const ages = [8, 9, 11, 13, 14, 16, 18];
     return {
-      name: 'Test',
+      ...TEAM,
       age: ages[i % ages.length],
-      position: positions[i % positions.length],
       skillLevel: (['beginner', 'intermediate', 'advanced'] as const)[i % 3],
       goals: goalSets[i % goalSets.length],
-      weaknesses: [],
     };
   }
 

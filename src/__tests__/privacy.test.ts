@@ -48,12 +48,11 @@ describe('privacy page content', () => {
     expect(label).toBe(PRIVACY_UPDATED.label);
   });
 
-  it('names the buttons players really have for deleting things', () => {
+  it('names the buttons coaches really have for deleting things', () => {
     const text = JSON.stringify(CONTROLS);
     const source = (file: string): string =>
       fs.readFileSync(path.resolve(__dirname, '..', file), 'utf8');
     for (const [label, file] of [
-      ['Clear history', 'components/WellbeingCheckIn.tsx'],
       ['Switch', 'app/coach/page.tsx'],
     ]) {
       expect(text).toContain(`“${label}”`);

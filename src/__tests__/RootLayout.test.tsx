@@ -17,12 +17,13 @@ describe('RootLayout', () => {
       </RootLayout>,
     );
     expect(html).toContain('<html lang="en">');
-    expect(html).toContain('<body class="font-inter"><p>Page content</p></body>');
+    expect(html).toContain('<body class="font-inter">');
+    expect(html).toContain('<p>Page content</p>');
   });
 
   it('names the app in the browser tab and when saved to a phone home screen', () => {
-    expect(metadata.title).toBe('LuchoAI — Your Personal Football Coach');
-    expect(metadata.description).toMatch(/young football players/);
+    expect(metadata.title).toBe('LuchoAI — Football coaching help for volunteer coaches');
+    expect(metadata.description).toMatch(/parents and volunteers who coach youth football/);
     expect(metadata.appleWebApp).toEqual({
       capable: true,
       title: 'LuchoAI',

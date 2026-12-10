@@ -75,19 +75,17 @@ const PAIRS: Pair[] = [
     text: 'gray-900',
     on: 'gold',
     kind: 'text',
-    where: 'Gold hero button, step numbers and the tour play button',
+    where: 'Gold hero button and step numbers',
   },
   { text: 'gray-900', on: 'yellow-400', kind: 'text', where: 'Gold hero button on hover' },
-  { text: 'pitch-dark', on: 'gold', kind: 'text', where: 'Game IQ GO! button' },
-  { text: 'pitch-dark', on: 'yellow-400', kind: 'text', where: 'Game IQ GO! button on hover' },
   { text: 'white', on: 'pitch-green', kind: 'text', where: 'Primary buttons, your chat messages' },
   { text: 'pitch-green', on: 'white', kind: 'text', where: 'Links and secondary buttons' },
   { text: 'pitch-green', on: 'gray-50', kind: 'text', where: 'Links on the page background' },
   { text: 'white', on: 'pitch-dark', kind: 'text', where: 'Header, menu links, dark cards' },
   { text: 'pitch-dark', on: 'white', kind: 'text', where: 'Section titles' },
   { text: 'pitch-dark', on: 'red-50', kind: 'text', where: 'Error messages' },
-  { text: 'green-50', on: 'pitch-dark', kind: 'text', where: 'Body text in the grown-ups section' },
-  { text: 'green-100', on: 'pitch-dark', kind: 'text', where: 'Dark cards, helplines, Game IQ' },
+  { text: 'green-50', on: 'pitch-dark', kind: 'text', where: 'Body text in the coaches section' },
+  { text: 'green-100', on: 'pitch-dark', kind: 'text', where: 'Dark cards and the games focus card' },
   { text: 'green-200', on: 'pitch-dark', kind: 'text', where: 'Header bar: the other page links' },
   { text: 'yellow-300', on: 'pitch-dark', kind: 'text', where: 'Links on dark sections' },
   { text: 'gray-500', on: 'white', kind: 'text', where: 'Secondary text on cards, AI key hint' },
@@ -115,7 +113,6 @@ const PAIRS: Pair[] = [
   { text: 'white', on: 'red-600', kind: 'text', where: 'Delete-everything button' },
   { text: 'pitch-green', on: 'white', kind: 'mark', where: 'Focus ring' },
   { text: 'white', on: 'pitch-dark', kind: 'mark', where: 'Focus ring on dark grounds, menu button' },
-  { text: 'gray-900', on: 'pitch-green', kind: 'mark', where: 'Outline of YOU on the pitch' },
   { text: 'gray-500', on: 'white', kind: 'mark', where: "This week's games: the ▾ on each game" },
 ];
 
@@ -137,7 +134,7 @@ describe('WCAG 2.1 AA colour contrast', () => {
 });
 
 describe('gold is one colour', () => {
-  it.each(['src/components/PitchDiagram.tsx', 'src/components/DrillDiagram.tsx'])(
+  it.each(['src/components/DrillDiagram.tsx'])(
     '%s draws YOU in the brand gold',
     (file) => {
       const source = fs.readFileSync(path.join(ROOT, file), 'utf8');

@@ -36,7 +36,7 @@ describe('CoachPage', () => {
     render(<CoachPage />);
 
     const main = await screen.findByRole('main');
-    const heading = within(main).getByRole('heading', { level: 1, name: 'Chat with your coach' });
+    const heading = within(main).getByRole('heading', { level: 1, name: 'Chat with your coaching assistant' });
     expect(main.firstElementChild).toBe(heading);
     expect(within(main).getByRole('region', { name: 'Messages' })).toBeInTheDocument();
     expect(within(main).getByRole('textbox', { name: 'Message to your coach' })).toBeVisible();

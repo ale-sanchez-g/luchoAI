@@ -1,5 +1,4 @@
-import { DECISION_THEMES } from '@/lib/decision-games';
-import type { LibraryGame, PlayerProfile, WeeklyPlan } from '@/types';
+import type { LibraryGame, TeamProfile, WeeklyPlan } from '@/types';
 import { ATHLETICISM_GAMES } from './games/athleticism';
 import { CREATIVITY_GAMES } from './games/creativity';
 import { DEFENDING_1V1_GAMES } from './games/defending-1v1';
@@ -37,15 +36,14 @@ export const GAME_LIBRARY: LibraryGame[] = [
   ...TEAMWORK_GAMES,
 ];
 
-/** This week's games for a player (or a general mix when there is no profile yet). */
-export function getWeeklyPlan(date: Date, profile: PlayerProfile | null): WeeklyPlan {
+/** This week's games for a team (or a general mix when there is no profile yet). */
+export function getWeeklyPlan(date: Date, profile: TeamProfile | null): WeeklyPlan {
   return buildWeeklyPlan({
     date,
     profile,
     games: GAME_LIBRARY,
     twists: GAME_TWISTS,
     missions: MATCH_MISSIONS,
-    themeIds: DECISION_THEMES.map((t) => t.id),
   });
 }
 

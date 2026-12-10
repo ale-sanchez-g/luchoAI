@@ -1,4 +1,4 @@
-import type { PlayerProfile } from '@/types';
+import type { TeamProfile } from '@/types';
 
 export interface ContextMessage {
   role: 'user' | 'assistant';
@@ -83,7 +83,7 @@ async function fetchDoc(filename: string): Promise<string> {
   return stripped;
 }
 
-function selectDocs(profile: PlayerProfile | null): ContextMeta[] {
+function selectDocs(profile: TeamProfile | null): ContextMeta[] {
   const age = profile?.age ?? 12;
   return CONTEXT_DOCS.filter(
     (doc) => doc.sports.includes('football') && age >= doc.minAge && age <= doc.maxAge,
@@ -93,13 +93,13 @@ function selectDocs(profile: PlayerProfile | null): ContextMeta[] {
 const BATCH_SIZE = 3;
 
 /**
- * Fetch and batch evidence-based coaching context for a player.
+ * Fetch and batch evidence-based coaching context for a team.
  * Returns message pairs (user context load + assistant acknowledgement) to
  * inject before the conversation history in any LLM call.
  * Returns [] on fetch failure so callers degrade gracefully.
  */
 export async function loadContextBatches(
-  profile: PlayerProfile | null,
+  profile: TeamProfile | null,
 ): Promise<ContextMessage[]> {
   const meta = selectDocs(profile);
 
@@ -125,7 +125,7 @@ export async function loadContextBatches(
     messages.push({
       role: 'assistant',
       content:
-        'I have reviewed this coaching knowledge and will apply these evidence-based principles when advising this player.',
+        'I have reviewed this coaching knowledge and will apply these evidence-based principles when advising this coach on this team.',
     });
   }
 

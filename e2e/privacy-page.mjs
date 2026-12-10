@@ -55,15 +55,13 @@ const VIEWPORTS = [
   { name: 'desktop', width: 1280, height: 800 },
 ];
 
-const ROUTES = ['/', '/coach/', '/training/', '/games/', '/wellbeing/', '/profile/', '/privacy/'];
+const ROUTES = ['/', '/coach/', '/training/', '/games/', '/profile/', '/privacy/'];
 
 const PLAYER_KEYS = [
   'luchoai_api_key',
   'luchoai_provider_config',
-  'luchoai_player_profile',
-  'luchoai_wellbeing_checkins',
+  'luchoai_team_profile',
   'luchoai_saved_plans',
-  'luchoai_game_scores',
 ];
 
 function plan(goal) {
@@ -94,38 +92,27 @@ function plan(goal) {
   };
 }
 
-function checkIn(date) {
-  return {
-    date,
-    mood: 4,
-    balance: { sleep: 3, football: 3, school: 2, people: 3, fun: 3 },
-    proudOf: 'Kept going after a mistake',
-  };
-}
-
-const RETURNING_PLAYER = {
+const RETURNING_COACH = {
   luchoai_provider_config: JSON.stringify({
     provider: 'anthropic',
     model: 'claude-opus-4-8',
     apiKey: 'sk-ant-e2e',
   }),
   luchoai_api_key: 'sk-ant-e2e',
-  luchoai_player_profile: JSON.stringify({
-    name: 'Mia',
-    age: 11,
-    position: 'midfielder',
+  luchoai_team_profile: JSON.stringify({
+    teamName: 'Tigers',
+    age: 9,
+    squadSize: 12,
     skillLevel: 'beginner',
-    goals: ['First touch'],
-    weaknesses: [],
+    coachExperience: 'first-time',
+    sessionMinutes: 60,
+    equipment: ['cones', 'bibs'],
+    goals: ['Passing'],
   }),
   luchoai_saved_plans: JSON.stringify([
     plan('Sharper first touch'),
     plan('Passing with both feet'),
   ]),
-  luchoai_wellbeing_checkins: JSON.stringify(
-    ['2026-11-16', '2026-11-17', '2026-11-18'].map(checkIn),
-  ),
-  luchoai_game_scores: JSON.stringify({ space: 3, press: 2 }),
   luchoai_free_questions_used: '2',
 };
 
@@ -215,7 +202,7 @@ for (const vp of VIEWPORTS) {
     await page.goto(`${base}/privacy/`, { waitUntil: 'networkidle' });
     assert((await page.title()) === 'Privacy — LuchoAI', `title "${await page.title()}"`);
     await page.getByRole('heading', { level: 1, name: 'Privacy' }).waitFor();
-    await page.getByText('Nothing about you is saved on this device right now.').waitFor();
+    await page.getByText('Nothing is saved on this device right now.').waitFor();
     assert(
       (await page.locator('#delete button').count()) === 0,
       'a delete button with nothing to delete',
@@ -244,17 +231,15 @@ for (const vp of VIEWPORTS) {
   await step(
     `${vp.name}: lists what is saved, then deletes it all after a confirmation`,
     async () => {
-      const { context, outside, errors } = await newContext(vp, RETURNING_PLAYER);
+      const { context, outside, errors } = await newContext(vp, RETURNING_COACH);
       const page = await context.newPage();
       await page.goto(`${base}/privacy/`, { waitUntil: 'networkidle' });
       await page.locator('#delete li').first().waitFor();
       const lines = await savedLines(page);
       const expected = [
-        'A player profile',
+        'A team profile',
         'An AI key for Anthropic (Claude)',
         '2 saved training plans',
-        '3 wellbeing check-ins',
-        'Game IQ best scores',
       ];
       assert(
         JSON.stringify(lines) === JSON.stringify(expected),
@@ -286,7 +271,7 @@ for (const vp of VIEWPORTS) {
         await deleteButton.evaluate((el) => el === document.activeElement),
         'focus not returned',
       );
-      assert((await storedKeys(page)).length === 7, 'Cancel changed what is saved');
+      assert((await storedKeys(page)).length === 5, 'Cancel changed what is saved');
 
       await deleteButton.click();
       await yes.click();
@@ -307,14 +292,13 @@ for (const vp of VIEWPORTS) {
       await noSideScroll(page);
 
       await page.reload({ waitUntil: 'networkidle' });
-      await page.getByText('Nothing about you is saved on this device right now.').waitFor();
+      await page.getByText('Nothing is saved on this device right now.').waitFor();
 
       // Everything else in the app sees the deletion too.
       await page.goto(`${base}/coach/`, { waitUntil: 'networkidle' });
       await page.getByRole('heading', { name: 'Welcome to LuchoAI' }).waitFor();
-      await page.goto(`${base}/wellbeing/`, { waitUntil: 'networkidle' });
-      await page.getByRole('heading', { name: 'Daily check-in' }).waitFor();
-      assert((await page.getByText('Your recent check-ins').count()) === 0, 'check-ins survived');
+      await page.goto(`${base}/profile/`, { waitUntil: 'networkidle' });
+      await page.getByRole('heading', { name: 'Welcome to LuchoAI' }).waitFor();
 
       assert(outside.length === 0, `contacted ${outside.join(', ')}`);
       assert(errors.length === 0, errors.join('; '));
@@ -324,7 +308,7 @@ for (const vp of VIEWPORTS) {
 }
 
 await step('the delete works with the keyboard alone', async () => {
-  const { context, errors } = await newContext(VIEWPORTS[2], RETURNING_PLAYER);
+  const { context, errors } = await newContext(VIEWPORTS[2], RETURNING_COACH);
   const page = await context.newPage();
   await page.goto(`${base}/privacy/`, { waitUntil: 'networkidle' });
   const deleteButton = page.getByRole('button', { name: 'Delete my LuchoAI data' });
@@ -352,7 +336,7 @@ await step('the home page and the AI key screen lead to the privacy page', async
     [
       'grown-ups section',
       page
-        .getByRole('region', { name: 'For parents, carers and coaches' })
+        .getByRole('region', { name: 'Looking after your players' })
         .getByRole('link', { name: /Read the privacy page/ }),
     ],
     ['footer', page.getByRole('contentinfo').getByRole('link', { name: 'Privacy' })],
@@ -392,7 +376,7 @@ for (const visitor of ['first visit', 'returning player']) {
   await step(`no page contacts another site or sets a cookie (${visitor})`, async () => {
     const { context, outside, errors } = await newContext(
       VIEWPORTS[1],
-      visitor === 'returning player' ? RETURNING_PLAYER : undefined,
+      visitor === 'returning player' ? RETURNING_COACH : undefined,
     );
     const page = await context.newPage();
     for (const route of ROUTES) {

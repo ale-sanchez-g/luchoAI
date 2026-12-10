@@ -1,11 +1,11 @@
 import type { AIProvider } from '@/types';
 import type { IconName } from './icons';
 import { FREE_PLAN_LIMIT, FREE_QUESTION_LIMIT } from './free-key';
-import { MAX_CHECKINS, MAX_SAVED_PLANS, STORAGE_KEYS } from './storage';
+import { MAX_SAVED_PLANS, STORAGE_KEYS } from './storage';
 import type { StorageKey } from './storage';
 
 /** Change this whenever what LuchoAI saves, or what it sends and where, changes. */
-export const PRIVACY_UPDATED = { iso: '2026-11-20', label: '20 November 2026' };
+export const PRIVACY_UPDATED = { iso: '2026-12-10', label: '10 December 2026' };
 
 export interface PrivacyPoint {
   title: string;
@@ -32,18 +32,20 @@ export const SHORT_VERSION: PrivacyPoint[] = [
   {
     title: 'Saved on this device.',
     text:
-      'Your profile, plans and check-ins stay in this browser. LuchoAI has no server of its ' +
+      'Your team profile and plans stay in this browser. LuchoAI has no server of its ' +
       'own to send them to, so the people who make it never see them.',
   },
   {
     title: 'Sent only to get an answer.',
     text:
-      'When you ask the coach a question or make a plan, your question and profile go ' +
-      'straight to the AI company your coach uses, so it can reply.',
+      'When you ask a question or make a plan, your question and team profile go straight to ' +
+      'the AI company you chose, so it can reply.',
   },
   {
-    title: 'Check-ins stay private.',
-    text: 'Wellbeing check-ins never leave this device and are never sent to the AI.',
+    title: 'No children’s names.',
+    text:
+      'LuchoAI saves one team: its usual age, size and what you want to work on. It has no ' +
+      'place for a child’s name, photo or any detail about an individual child.',
   },
   {
     title: 'No ads, no tracking.',
@@ -60,11 +62,12 @@ export function savedItems(freeTrial: boolean): SavedItem[] {
   const items: SavedItem[] = [
     {
       icon: 'star',
-      title: 'Your player profile',
+      title: 'Your team profile',
       text:
-        'Your first name or nickname, age, where you play, your level, your goals and what you ' +
-        'want to work on, and who filled it in. The coach uses it to fit advice and plans to you.',
-      keys: [STORAGE_KEYS.PLAYER_PROFILE],
+        'An optional team name, the usual age and number of players, the team’s level, how ' +
+        'much you have coached, session length, the kit you have and what you want to work ' +
+        'on. LuchoAI uses it to fit advice and plans to your team.',
+      keys: [STORAGE_KEYS.TEAM_PROFILE],
     },
     {
       icon: 'robot',
@@ -80,20 +83,6 @@ export function savedItems(freeTrial: boolean): SavedItem[] {
       title: 'Saved training plans',
       text: `Up to ${MAX_SAVED_PLANS} plans you chose to keep.`,
       keys: [STORAGE_KEYS.SAVED_PLANS],
-    },
-    {
-      icon: 'heart',
-      title: 'Wellbeing check-ins',
-      text:
-        'How you felt, how balanced your days were and what you were proud of, for your last ' +
-        `${MAX_CHECKINS} check-ins.`,
-      keys: [STORAGE_KEYS.WELLBEING_CHECKINS],
-    },
-    {
-      icon: 'brain',
-      title: 'Game IQ scores',
-      text: 'Your best score in each Game IQ theme.',
-      keys: [STORAGE_KEYS.GAME_SCORES],
     },
   ];
   if (freeTrial) {
@@ -116,27 +105,27 @@ export const NOT_SAVED: PrivacyPoint[] = [
   },
   {
     title: 'Anyone using this browser can see what is saved.',
-    text: 'On a shared or school computer, delete it when you finish.',
+    text: 'On a shared computer, delete it when you finish.',
   },
 ];
 
 export const SENT: PrivacyPoint[] = [
   {
     title: 'When you ask the coach a question:',
-    text: 'your question, the recent messages in the chat and your profile.',
+    text: 'your question, the recent messages in the chat and your team profile.',
   },
   {
     title: 'When you make a training plan:',
-    text: 'your profile.',
+    text: 'your team profile.',
   },
 ];
 
 // The fields buildSystemPrompt and buildTrainingPlanPrompt put in front of the AI.
 export const PROFILE_SENT =
-  'Your profile here means your first name or nickname, age, where you play, level, goals ' +
-  'and what you want to work on.';
+  'Your team profile here means the team name if you gave one, the usual age and number of ' +
+  'players, the team’s level, your coaching experience, session length, kit and goals.';
 
-export const NEVER_SENT = 'wellbeing check-ins, saved plans and Game IQ scores.';
+export const NEVER_SENT = 'your saved plans.';
 
 /**
  * Where each AI company explains what it does with what it receives. Keyed by provider, so adding
@@ -183,18 +172,17 @@ export const CONTROLS: PrivacyPoint[] = [
   {
     title: 'See it.',
     text:
-      'Your profile is on the Profile page, plans on the Training page and check-ins on the ' +
-      'Wellbeing page.',
+      'Your team profile is on the Team page and your saved plans are on the Training page.',
   },
   {
     title: 'Change it.',
-    text: 'Edit your profile on the Profile page at any time.',
+    text: 'Edit your team on the Team page at any time.',
   },
   {
     title: 'Delete some of it.',
     text:
-      'Remove a saved plan on the Training page, tap “Clear history” under your check-ins, or ' +
-      'tap “Switch” on the coach page to remove the AI key.',
+      'Remove a saved plan on the Training page, or tap “Switch” on the coach page to ' +
+      'remove the AI key.',
   },
   {
     title: 'Delete all of it.',
@@ -213,7 +201,7 @@ export const CONTROLS: PrivacyPoint[] = [
 export function parentPoints(freeTrial: boolean): PrivacyPoint[] {
   return [
     {
-      title: 'A grown-up should make the AI key.',
+      title: 'Making an AI key.',
       text:
         'It comes from an account with an AI company. The account holder chooses which ' +
         'company gets the questions and can set a spending limit.',
@@ -221,7 +209,7 @@ export function parentPoints(freeTrial: boolean): PrivacyPoint[] {
     ...(freeTrial
       ? [
           {
-            title: '“Try it free” needs no grown-up.',
+            title: '“Try it free” needs no account.',
             text:
               `It sends up to ${FREE_QUESTION_LIMIT} questions and ${FREE_PLAN_LIMIT} plans to ` +
               'Google with LuchoAI’s own key. To choose the company yourself, add your own key ' +
@@ -230,17 +218,18 @@ export function parentPoints(freeTrial: boolean): PrivacyPoint[] {
         ]
       : []),
     {
-      title: 'LuchoAI can’t see the chats.',
+      title: 'Keep children’s details out of the chat.',
       text:
-        'Nobody at LuchoAI reads what your child asks the coach, and LuchoAI alerts no one. If ' +
-        'a child shares a worry, the coach encourages them to talk to a trusted adult, so stay ' +
-        'involved.',
+        'Do not type a child’s name, health details or family situation into the coach. ' +
+        'Describe the situation without names, such as “a nine-year-old who goes quiet after ' +
+        'mistakes”.',
     },
     {
-      title: 'Set it up together.',
+      title: 'LuchoAI is not a safeguarding service.',
       text:
-        'LuchoAI is for players aged 8 to 18. With younger players, make the profile together ' +
-        'and stay nearby while they chat.',
+        'Nobody at LuchoAI reads your chats and LuchoAI alerts no one. If you are worried ' +
+        'about a child, follow your club’s safeguarding procedure and speak to its welfare ' +
+        'officer.',
     },
   ];
 }

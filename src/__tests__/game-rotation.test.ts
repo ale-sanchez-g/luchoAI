@@ -8,17 +8,16 @@ import {
   weekStart,
 } from '@/lib/game-library/rotation';
 import {
-  POSITION_SKILLS,
   SKILL_AREAS,
   skillsFromList,
   skillsFromText,
 } from '@/lib/game-library/skills';
+import { TEAM } from './helpers/team';
 import type {
-  DecisionThemeId,
   GameTwist,
   LibraryGame,
   MatchMission,
-  PlayerProfile,
+  TeamProfile,
   SkillArea,
   WeeklyPlan,
 } from '@/types';
@@ -120,33 +119,20 @@ function mission(id: string, skill: SkillArea, ages: [number, number]): MatchMis
   };
 }
 
-const THEMES: DecisionThemeId[] = [
-  'space',
-  'first-touch',
-  'press',
-  'defend-together',
-  'counter',
-  'shoot',
-];
-
-const PROFILE: PlayerProfile = {
-  name: 'Sam',
+const PROFILE: TeamProfile = {
+  ...TEAM,
   age: 12,
-  position: 'midfielder',
-  skillLevel: 'beginner',
   goals: ['Improve my first touch', 'Score more goals'],
-  weaknesses: [],
 };
 
 // Monday 12 October 2026 is week 145.
-function plan(weeksAhead = 0, profile: PlayerProfile | null = PROFILE): WeeklyPlan {
+function plan(weeksAhead = 0, profile: TeamProfile | null = PROFILE): WeeklyPlan {
   return buildWeeklyPlan({
     date: new Date(2026, 9, 12 + weeksAhead * 7),
     profile,
     games: GAMES,
     twists: TWISTS,
     missions: MISSIONS,
-    themeIds: THEMES,
   });
 }
 
@@ -258,7 +244,6 @@ describe('buildWeeklyPlan', () => {
       games: GAMES,
       twists: TWISTS,
       missions: MISSIONS,
-      themeIds: THEMES,
     });
     const late = buildWeeklyPlan({
       date: new Date(2026, 9, 18, 23, 30),
@@ -266,7 +251,6 @@ describe('buildWeeklyPlan', () => {
       games: GAMES,
       twists: TWISTS,
       missions: MISSIONS,
-      themeIds: THEMES,
     });
     expect(ids(late)).toEqual(ids(early));
     expect(early.week).toBe(145);
@@ -280,7 +264,6 @@ describe('buildWeeklyPlan', () => {
       games: [...GAMES].reverse(),
       twists: [...TWISTS].reverse(),
       missions: [...MISSIONS].reverse(),
-      themeIds: THEMES,
     });
     expect(ids(reversed)).toEqual(ids(plan()));
     expect(reversed.picks.map((p) => p.twist?.id)).toEqual(plan().picks.map((p) => p.twist?.id));
@@ -309,7 +292,6 @@ describe('buildWeeklyPlan', () => {
       games: touchy,
       twists: TWISTS,
       missions: MISSIONS,
-      themeIds: THEMES,
     });
     const wildcard = result.picks.find((p) => p.slot === 'wildcard');
     expect(wildcard?.reason).toBe('new');
@@ -341,7 +323,6 @@ describe('buildWeeklyPlan', () => {
           games: flexible,
           twists: TWISTS,
           missions: MISSIONS,
-          themeIds: THEMES,
         }).picks.forEach((p) => seen.add(p.game.id));
       }
       expect([...seen].sort()).toEqual(everyGame.sort());
@@ -349,11 +330,11 @@ describe('buildWeeklyPlan', () => {
   });
 
   it('does not hand a player the same game two weeks running', () => {
-    const profiles: (PlayerProfile | null)[] = [
+    const profiles: (TeamProfile | null)[] = [
       PROFILE,
       { ...PROFILE, goals: ['First touch'] },
       { ...PROFILE, goals: ['Better passing', 'Win more 1v1 battles', 'Press better'] },
-      { ...PROFILE, goals: ['Be the best I can be'], position: 'defender' },
+      { ...PROFILE, goals: ['Be the best I can be'] },
       null,
     ];
     profiles.forEach((profile, i) => {
@@ -380,7 +361,7 @@ describe('buildWeeklyPlan', () => {
   });
 
   it('keeps a single-goal player on their goal with a new game every week', () => {
-    const single: PlayerProfile = { ...PROFILE, goals: ['First touch'] };
+    const single: TeamProfile = { ...PROFILE, goals: ['First touch'] };
     const solos = Array.from({ length: 8 }, (_, w) => plan(w, single).picks[0].game.id);
     solos.slice(1).forEach((id, i) => expect(id).not.toBe(solos[i]));
     expect(new Set(solos).size).toBe(4);
@@ -391,7 +372,7 @@ describe('buildWeeklyPlan', () => {
     const levels = ['beginner', 'intermediate', 'advanced'] as const;
     for (let age = 8; age <= 18; age += 1) {
       for (const skillLevel of levels) {
-        const profile: PlayerProfile = { ...PROFILE, age, skillLevel };
+        const profile: TeamProfile = { ...PROFILE, age, skillLevel };
         for (let w = 0; w < 12; w += 1) {
           plan(w, profile).picks.forEach((pick) => {
             expect(suitsPlayer(pick.game, age, skillLevel)).toBe(true);
@@ -402,54 +383,22 @@ describe('buildWeeklyPlan', () => {
   });
 
   it('keeps age-restricted games away from younger players, even when they ask for them', () => {
-    const wantsPassing: PlayerProfile = { ...PROFILE, age: 12, goals: ['Better passing'] };
+    const wantsPassing: TeamProfile = { ...PROFILE, age: 12, goals: ['Better passing'] };
     for (let w = 0; w < 20; w += 1) {
       expect(ids(plan(w, wantsPassing))).not.toContain('passing-older');
       expect(ids(plan(w, null))).not.toContain('passing-older');
     }
-    const older: PlayerProfile = { ...wantsPassing, age: 15 };
+    const older: TeamProfile = { ...wantsPassing, age: 15 };
     const seen = Array.from({ length: 20 }, (_, w) => ids(plan(w, older))).flat();
     expect(seen).toContain('passing-older');
   });
 
-  it('uses the position when the goals do not name a skill', () => {
-    const vague: PlayerProfile = { ...PROFILE, goals: ['Be the best I can be'], weaknesses: [] };
+  it('rotates through every skill when the goals do not name one', () => {
+    const vague: TeamProfile = { ...PROFILE, goals: ['Be the best we can be'] };
     const result = plan(0, vague);
-    expect(result.focusSource).toBe('position');
-    expect(POSITION_SKILLS.midfielder).toContain(result.focus);
+    expect(result.focusSource).toBe('rotation');
     expect(result.picks.length).toBeGreaterThanOrEqual(3);
-  });
-
-  it('keeps a settled player on their own position week after week', () => {
-    const vague: PlayerProfile = { ...PROFILE, goals: ['Be the best I can be'], weaknesses: [] };
-    for (let w = 0; w < 12; w += 1) {
-      expect(POSITION_SKILLS.midfielder).toContain(plan(w, vague).focus);
-    }
-  });
-
-  it('gives a player trying every position a skill from each place on the pitch', () => {
-    const allRound: PlayerProfile = {
-      ...PROFILE,
-      position: 'all-round',
-      goals: ['Be the best I can be'],
-      weaknesses: [],
-    };
-    const focuses = Array.from({ length: 4 }, (_, w) => plan(w, allRound).focus);
-    expect(plan(0, allRound).focusSource).toBe('position');
-    expect(new Set(focuses)).toEqual(new Set(POSITION_SKILLS['all-round']));
-  });
-
-  it('gives an exploring player one week in four from another position', () => {
-    const exploring: PlayerProfile = {
-      ...PROFILE,
-      exploring: true,
-      goals: ['Be the best I can be'],
-      weaknesses: [],
-    };
-    const focuses = Array.from({ length: 12 }, (_, w) => plan(w, exploring).focus);
-    const elsewhere = focuses.filter((f) => !POSITION_SKILLS.midfielder.includes(f));
-    expect(elsewhere).toHaveLength(3);
-    expect(new Set(elsewhere)).toEqual(new Set(['finishing', 'defending-1v1', 'goalkeeping']));
+    result.picks.forEach((pick) => expect(pick.reason).toBe('new'));
   });
 
   it('rotates through every skill when there is no profile', () => {
@@ -474,25 +423,16 @@ describe('buildWeeklyPlan', () => {
   });
 
   it('suggests a match mission that suits the age and prefers the focus skill', () => {
-    const young: PlayerProfile = { ...PROFILE, age: 9, goals: ['First touch'] };
+    const young: TeamProfile = { ...PROFILE, age: 9, goals: ['First touch'] };
     const result = plan(0, young);
     expect(result.mission?.skill).toBe('first-touch');
-    const older: PlayerProfile = { ...PROFILE, age: 16, goals: ['Better passing'] };
+    const older: TeamProfile = { ...PROFILE, age: 16, goals: ['Better passing'] };
     expect(plan(0, older).mission?.id).toBe('passing-older');
     expect(plan(0, { ...older, age: 9 }).mission?.ages[0]).toBeLessThanOrEqual(9);
   });
 
-  it('links the focus to a Game IQ round, or rotates the rounds', () => {
-    const touch: PlayerProfile = { ...PROFILE, goals: ['First touch'] };
-    expect(plan(0, touch).quizTheme).toBe('first-touch');
-    const composure: PlayerProfile = { ...PROFILE, goals: ['Stay calm'] };
-    const first = plan(0, composure);
-    expect(THEMES[first.week % THEMES.length]).toBe(first.quizTheme);
-    expect(plan(1, composure).quizTheme).not.toBe(first.quizTheme);
-  });
-
   it('copes with a damaged saved profile', () => {
-    const damaged = { name: 'X', age: 'ten', position: 'striker' } as unknown as PlayerProfile;
+    const damaged = { teamName: 'X', age: 'ten', goals: 'passing' } as unknown as TeamProfile;
     const result = plan(0, damaged);
     expect(result.picks.length).toBeGreaterThanOrEqual(3);
     result.picks.forEach((pick) => expect(suitsPlayer(pick.game, 11, 'beginner')).toBe(true));
@@ -505,10 +445,8 @@ describe('buildWeeklyPlan', () => {
       games: [],
       twists: [],
       missions: [],
-      themeIds: [],
     });
     expect(result.picks).toEqual([]);
     expect(result.mission).toBeNull();
-    expect(result.quizTheme).toBe('space');
   });
 });

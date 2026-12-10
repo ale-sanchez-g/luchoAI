@@ -47,7 +47,6 @@ const ROUTES = [
   { path: '/coach/', name: 'coach' },
   { path: '/training/', name: 'training' },
   { path: '/games/', name: 'games' },
-  { path: '/wellbeing/', name: 'wellbeing' },
   { path: '/profile/', name: 'profile' },
   { path: '/privacy/', name: 'privacy' },
   { path: '/no-such-page/', name: 'not-found', expectStatus: 404 },
@@ -59,19 +58,21 @@ const VIEWPORTS = [
   { name: 'desktop', width: 1280, height: 800 },
 ];
 
-const RETURNING_PLAYER = {
+const RETURNING_COACH = {
   luchoai_provider_config: JSON.stringify({
     provider: 'anthropic',
     model: 'claude-opus-4-8',
     apiKey: 'sk-ant-e2e',
   }),
-  luchoai_player_profile: JSON.stringify({
-    name: 'Lucho',
-    age: 12,
-    position: 'midfielder',
+  luchoai_team_profile: JSON.stringify({
+    teamName: 'Tigers',
+    age: 9,
+    squadSize: 12,
     skillLevel: 'beginner',
-    goals: ['Better first touch'],
-    weaknesses: [],
+    coachExperience: 'first-time',
+    sessionMinutes: 60,
+    equipment: ['cones', 'bibs'],
+    goals: ['Passing'],
   }),
 };
 
@@ -112,7 +113,7 @@ for (const visitor of ['first-visit', 'returning']) {
     if (visitor === 'returning') {
       await context.addInitScript((items) => {
         for (const [key, value] of Object.entries(items)) localStorage.setItem(key, value);
-      }, RETURNING_PLAYER);
+      }, RETURNING_COACH);
     }
 
     for (const route of ROUTES) {
@@ -175,7 +176,7 @@ await step('header links navigate client-side without a full reload', async () =
   // A returning player sees the shared header on every page; first-run set-up screens hide it.
   await context.addInitScript((items) => {
     for (const [key, value] of Object.entries(items)) localStorage.setItem(key, value);
-  }, RETURNING_PLAYER);
+  }, RETURNING_COACH);
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -183,7 +184,7 @@ await step('header links navigate client-side without a full reload', async () =
   await page.evaluate(() => {
     window.__sameDocument = true;
   });
-  for (const target of ['/games/', '/wellbeing/', '/profile/', '/training/', '/coach/', '/']) {
+  for (const target of ['/games/', '/profile/', '/training/', '/coach/', '/']) {
     await page.locator(`header a[href="${target}"]`).first().click();
     await page.waitForURL(`${base}${target}`);
     await page.waitForLoadState('networkidle');
@@ -197,49 +198,54 @@ await step('header links navigate client-side without a full reload', async () =
 await step('saved data appears once each page has loaded, and survives a reload', async () => {
   const context = await browser.newContext({ viewport: { width: 375, height: 667 } });
   await context.route(/^https:\/\/(?!localhost)/, (route) => route.abort());
-  const today = new Date();
-  const dateKey = [
-    today.getFullYear(),
-    String(today.getMonth() + 1).padStart(2, '0'),
-    String(today.getDate()).padStart(2, '0'),
-  ].join('-');
-  const allGood = { sleep: 3, football: 3, school: 3, people: 3, fun: 3 };
   await context.addInitScript(
-    ({ items, checkIn }) => {
+    ({ items }) => {
       if (localStorage.getItem('smoke-seeded')) return;
       localStorage.setItem('smoke-seeded', '1');
       for (const [key, value] of Object.entries(items)) localStorage.setItem(key, value);
-      localStorage.setItem('luchoai_wellbeing_checkins', JSON.stringify([checkIn]));
-      localStorage.setItem('luchoai_game_scores', JSON.stringify({ space: 2 }));
     },
-    { items: RETURNING_PLAYER, checkIn: { date: dateKey, mood: 5, balance: allGood, proudOf: '' } },
+    { items: RETURNING_COACH },
   );
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
 
   for (const reload of [false, true]) {
-    await page.goto(`${base}/wellbeing/`, { waitUntil: 'networkidle' });
+    await page.goto(`${base}/profile/`, { waitUntil: 'networkidle' });
     if (reload) await page.reload({ waitUntil: 'networkidle' });
-    await page.getByRole('button', { name: "Update today's check-in" }).waitFor();
-    await page.getByRole('button', { name: "Update today's check-in" }).click();
-    assert(
-      await page
-        .getByRole('group', { name: /feeling today/ })
-        .getByRole('radio', { name: 'Great', exact: true })
-        .isChecked(),
-      "today's mood is not filled in when updating",
-    );
+    await page.getByRole('heading', { name: 'Your team' }).waitFor();
+    assert((await page.getByLabel(/Team name/).inputValue()) === 'Tigers', 'team name not shown');
+    assert((await page.getByLabel('Players').inputValue()) === '12', 'squad size not shown');
 
     await page.goto(`${base}/games/`, { waitUntil: 'networkidle' });
-    await page.getByRole('tab', { name: 'Game IQ' }).click();
-    await page.getByText(/Best: 2\/\d+ · Play again/).first().waitFor();
+    await page.getByText('Picked from the goals you set for Tigers.').waitFor();
 
     await page.goto(`${base}/coach/`, { waitUntil: 'networkidle' });
-    await page.getByText(/Lucho · Midfielder/).waitFor();
+    await page.getByText(/Tigers · 12 players, about 9/).waitFor();
   }
   await page.screenshot({ path: path.join(SHOTS, 'routes-saved-data-coach.png') });
   assert(errors.length === 0, errors.join('; '));
+  await context.close();
+});
+
+await step('a single-player version profile and check-ins are wiped, not read', async () => {
+  const context = await browser.newContext({ viewport: { width: 375, height: 667 } });
+  await context.route(/^https:\/\/(?!localhost)/, (route) => route.abort());
+  await context.addInitScript(() => {
+    if (localStorage.getItem('legacy-seeded')) return;
+    localStorage.setItem('legacy-seeded', '1');
+    localStorage.setItem('luchoai_player_profile', '{"name":"Sam","age":10}');
+    localStorage.setItem('luchoai_wellbeing_checkins', '[]');
+    localStorage.setItem('luchoai_game_scores', '{}');
+  });
+  const page = await context.newPage();
+  await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+  const left = await page.evaluate(() =>
+    ['luchoai_player_profile', 'luchoai_wellbeing_checkins', 'luchoai_game_scores'].filter(
+      (k) => localStorage.getItem(k) !== null,
+    ),
+  );
+  assert(left.length === 0, `left behind: ${left.join(', ')}`);
   await context.close();
 });
 

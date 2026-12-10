@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import type { Message, PlayerProfile, AIProviderConfig } from '@/types';
+import type { Message, TeamProfile, AIProviderConfig } from '@/types';
 import { sendMessage, FREE_LIMIT_MESSAGE } from '@/lib/claude';
 import { loadContextBatches } from '@/lib/context';
 import type { ContextMessage } from '@/lib/context';
@@ -11,7 +11,7 @@ import MessageBubble from './MessageBubble';
 
 interface CoachChatProps {
   providerConfig: AIProviderConfig;
-  playerProfile: PlayerProfile | null;
+  teamProfile: TeamProfile | null;
 }
 
 const MESSAGE_LIST =
@@ -23,20 +23,20 @@ const WELCOME: Message = {
   id: 'welcome',
   role: 'assistant',
   content:
-    "¡Hola! I'm LuchoAI, your personal football coach. Set up your player profile to get personalised advice, or just ask me anything about football!",
+    "¡Hola! I'm LuchoAI, here to help you coach your team. Tell me about your squad on the Team page for advice that fits, or just ask: what to run at training, how to handle a tricky group, or how to plan a match day.",
   timestamp: new Date(),
 };
 
-function buildWelcome(profile: PlayerProfile | null): Message {
+function buildWelcome(profile: TeamProfile | null): Message {
   if (!profile) return WELCOME;
   return {
     ...WELCOME,
-    content: `¡Hola, ${profile.name}! I'm LuchoAI, your personal football coach. Ready to take your game to the next level? What would you like to work on today?`,
+    content: `¡Hola${profile.teamName ? `, coach of ${profile.teamName}` : ''}! I'm LuchoAI, here to help you coach your team of ${profile.squadSize}. What is on your mind for the next session?`,
   };
 }
 
-export default function CoachChat({ providerConfig, playerProfile }: CoachChatProps) {
-  const [messages, setMessages] = useState<Message[]>([buildWelcome(playerProfile)]);
+export default function CoachChat({ providerConfig, teamProfile }: CoachChatProps) {
+  const [messages, setMessages] = useState<Message[]>([buildWelcome(teamProfile)]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -44,8 +44,8 @@ export default function CoachChat({ providerConfig, playerProfile }: CoachChatPr
   const scrollerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    loadContextBatches(playerProfile).then(setContextMessages);
-  }, [playerProfile]);
+    loadContextBatches(teamProfile).then(setContextMessages);
+  }, [teamProfile]);
 
   // Scroll the list itself: scrollIntoView would also scroll the page and carry the header away.
   useEffect(() => {
@@ -53,7 +53,7 @@ export default function CoachChat({ providerConfig, playerProfile }: CoachChatPr
     if (list) list.scrollTop = list.scrollHeight;
   }, [messages, loading, error]);
 
-  // The keyboard shrinks the list: keep the newest message in view unless the player scrolled up.
+  // The keyboard shrinks the list: keep the newest message in view unless the coach scrolled up.
   useEffect(() => {
     const list = scrollerRef.current;
     if (!list) return;
@@ -89,7 +89,7 @@ export default function CoachChat({ providerConfig, playerProfile }: CoachChatPr
     setError('');
 
     try {
-      const reply = await sendMessage(providerConfig, messages, userMessage.content, playerProfile, contextMessages);
+      const reply = await sendMessage(providerConfig, messages, userMessage.content, teamProfile, contextMessages);
       setMessages((prev) => [
         ...prev,
         {

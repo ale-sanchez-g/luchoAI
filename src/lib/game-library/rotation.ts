@@ -1,19 +1,17 @@
 import type {
-  DecisionThemeId,
   FocusSource,
   GameTwist,
   LibraryGame,
   MatchMission,
   PickReason,
-  PlayerProfile,
+  TeamProfile,
   PlaySlot,
   SkillArea,
   SkillLevel,
   WeeklyPick,
   WeeklyPlan,
 } from '@/types';
-import { PITCH_POSITIONS } from '../positions';
-import { POSITION_SKILLS, SKILL_AREAS, skillsFromList } from './skills';
+import { SKILL_AREAS, skillsFromList } from './skills';
 
 const MS_PER_DAY = 86_400_000;
 // A Monday, so every week runs Monday to Sunday.
@@ -31,24 +29,12 @@ const GROUP_TYPICAL_PLAYERS = 6;
 const MIN_DECK = 3;
 const LEVEL_RANK: Record<SkillLevel, number> = { beginner: 0, intermediate: 1, advanced: 2 };
 
-const QUIZ_THEME_FOR_SKILL: Partial<Record<SkillArea, DecisionThemeId>> = {
-  'first-touch': 'first-touch',
-  movement: 'space',
-  'defending-1v1': 'press',
-  'team-defending': 'defend-together',
-  transitions: 'counter',
-  finishing: 'shoot',
-  passing: 'combine',
-  vision: 'combine',
-};
-
 export interface RotationInput {
   date: Date;
-  profile: PlayerProfile | null;
+  profile: TeamProfile | null;
   games: LibraryGame[];
   twists: GameTwist[];
   missions: MatchMission[];
-  themeIds: DecisionThemeId[];
 }
 
 type Slot = 'solo' | 'friend' | 'team';
@@ -59,7 +45,6 @@ interface FocusPlan {
   skills: SkillArea[];
   source: FocusSource;
   goalSkills: SkillArea[];
-  positionSkills: SkillArea[];
 }
 
 // What has been played so far, rebuilt by replaying every week since the start date.
@@ -149,40 +134,19 @@ export function countWaysToPlay(games: LibraryGame[], twists: GameTwist[]): numb
   );
 }
 
-// A player still finding their spot gets the same mix as their training plan: three turns for
-// their own position's skills, then one for another position's main skill, round all three.
-function positionSkillsFor(profile: PlayerProfile): SkillArea[] {
-  const own = POSITION_SKILLS[profile.position] ?? [];
-  if (profile.position === 'all-round' || profile.exploring !== true) return own;
-  const others = PITCH_POSITIONS.filter((pos) => pos !== profile.position)
-    .map((pos) => POSITION_SKILLS[pos][0])
-    .filter((skill) => !own.includes(skill));
-  return others.flatMap((skill) => [...own, skill]);
-}
-
-function planFocus(profile: PlayerProfile | null): FocusPlan {
+function planFocus(profile: TeamProfile | null): FocusPlan {
   const everySkill = SKILL_AREAS.map((s) => s.id);
-  if (!profile) {
-    return { skills: everySkill, source: 'rotation', goalSkills: [], positionSkills: [] };
-  }
+  if (!profile) return { skills: everySkill, source: 'rotation', goalSkills: [] };
   // The profile comes straight from localStorage, so don't trust its shape.
   const goals = Array.isArray(profile.goals) ? profile.goals : [];
-  const areas = Array.isArray(profile.weaknesses) ? profile.weaknesses : [];
-  const positionSkills = positionSkillsFor(profile);
-  const goalSkills = skillsFromList([...goals, ...areas]).slice(0, MAX_FOCUS_SKILLS);
-  if (goalSkills.length > 0) {
-    return { skills: goalSkills, source: 'goals', goalSkills, positionSkills };
-  }
-  if (positionSkills.length > 0) {
-    return { skills: positionSkills, source: 'position', goalSkills, positionSkills };
-  }
-  return { skills: everySkill, source: 'rotation', goalSkills, positionSkills };
+  const goalSkills = skillsFromList(goals).slice(0, MAX_FOCUS_SKILLS);
+  if (goalSkills.length > 0) return { skills: goalSkills, source: 'goals', goalSkills };
+  return { skills: everySkill, source: 'rotation', goalSkills };
 }
 
 function reasonFor(game: LibraryGame, plan: FocusPlan): PickReason {
   const skills = [game.skill, ...(game.also ?? [])];
   if (skills.some((s) => plan.goalSkills.includes(s))) return 'goal';
-  if (skills.some((s) => plan.positionSkills.includes(s))) return 'position';
   return 'new';
 }
 
@@ -254,7 +218,7 @@ function pickMission(
  * Builds one week of games for a player. Nothing is stored: the same date and profile always
  * give the same plan, and it changes every Monday.
  *
- * Each week has a focus skill taken from the player's goals (or position, or a rotation of
+ * Each week has a focus skill taken from the player's goals (or a rotation of
  * everything when there is no profile). Three slots cover real life (alone, with a friend,
  * with a group) and a wildcard slot offers something outside the focus so players try new things.
  *
@@ -263,22 +227,21 @@ function pickMission(
  * at a time. That is cheap (a few hundred steps) and needs no saved history.
  */
 export function buildWeeklyPlan(input: RotationInput): WeeklyPlan {
-  const { date, profile, games, twists, missions, themeIds } = input;
+  const { date, profile, games, twists, missions } = input;
   const target = weekIndex(date);
   const age = clampAge(profile?.age);
   const level: SkillLevel = profile?.skillLevel ?? 'beginner';
   const eligible = games.filter((g) => suitsPlayer(g, age, level));
   const plan = planFocus(profile);
 
-  const useGoalsAndPosition = plan.source === 'goals' && plan.positionSkills.length > 0;
   const skillAt = (list: SkillArea[], n: number): SkillArea => list[mod(n, list.length)];
   const slotSkillsAt = (w: number): Record<Slot, SkillArea> => ({
     solo: skillAt(plan.skills, w),
     friend: skillAt(plan.skills, w + 1),
-    team: useGoalsAndPosition ? skillAt(plan.positionSkills, w) : skillAt(plan.skills, w + 2),
+    team: skillAt(plan.skills, w + 2),
   });
 
-  const focusSet = new Set<SkillArea>([...plan.skills, ...plan.positionSkills]);
+  const focusSet = new Set<SkillArea>(plan.skills);
   const skillDecks = new Map<SkillArea, LibraryGame[]>();
   const skillDeck = (skill: SkillArea): LibraryGame[] => {
     let deck = skillDecks.get(skill);
@@ -299,7 +262,7 @@ export function buildWeeklyPlan(input: RotationInput): WeeklyPlan {
   // week's own picks. With no profile, every skill takes a turn, so we also steer clear of the
   // skills in use last week and next week.
   const avoidAt = (w: number): Set<SkillArea> => {
-    const avoid = new Set<SkillArea>([...plan.goalSkills, ...plan.positionSkills]);
+    const avoid = new Set<SkillArea>(plan.goalSkills);
     if (plan.source === 'rotation') {
       [w - 1, w, w + 1].forEach((n) => Object.values(slotSkillsAt(n)).forEach((s) => avoid.add(s)));
     }
@@ -369,8 +332,5 @@ export function buildWeeklyPlan(input: RotationInput): WeeklyPlan {
     focusSource: plan.source,
     picks,
     mission: pickMission(missions, focus, age, (state.focusCount.get(focus) ?? 1) - 1),
-    quizTheme:
-      QUIZ_THEME_FOR_SKILL[focus] ??
-      (themeIds.length > 0 ? themeIds[mod(target, themeIds.length)] : 'space'),
   };
 }

@@ -1,10 +1,9 @@
 'use client';
 
 import { useStoredState } from '@/lib/use-stored-state';
-import { getProviderConfig, getPlayerProfile, clearProviderConfig } from '@/lib/storage';
-import { SKILL_LEVEL_LABELS } from '@/lib/skill-levels';
-import { POSITION_LABELS } from '@/lib/positions';
-import type { PlayerProfile, AIProviderConfig } from '@/types';
+import { getProviderConfig, getTeamProfile, clearProviderConfig } from '@/lib/storage';
+import { SKILL_LEVEL_LABELS } from '@/lib/team-profile';
+import type { TeamProfile, AIProviderConfig } from '@/types';
 import CoachChat from '@/components/CoachChat';
 import ApiKeySetup from '@/components/ApiKeySetup';
 import Header from '@/components/Header';
@@ -17,8 +16,8 @@ export default function CoachPage() {
     getProviderConfig,
     null,
   );
-  const [playerProfile] = useStoredState<PlayerProfile | null>(
-    getPlayerProfile,
+  const [teamProfile] = useStoredState<TeamProfile | null>(
+    getTeamProfile,
     null,
   );
   useVisualViewportHeight();
@@ -37,16 +36,16 @@ export default function CoachPage() {
       <main className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col bg-white shadow-sm">
         {/* Visually hidden: on screen the chat explains itself, but this and <main> give screen
             reader users somewhere to jump to past the header links (WCAG 2.4.1). */}
-        <h1 className="sr-only">Chat with your coach</h1>
+        <h1 className="sr-only">Chat with your coaching assistant</h1>
         <div className="flex flex-shrink-0 items-center justify-between gap-2 border-b bg-pitch-green/10 px-4 py-1.5">
           <p className="min-w-0 truncate text-xs font-medium text-pitch-dark">
-            {playerProfile
+            {teamProfile
               ? [
-                  playerProfile.name,
-                  POSITION_LABELS[playerProfile.position],
-                  SKILL_LEVEL_LABELS[playerProfile.skillLevel],
+                  teamProfile.teamName || 'Your team',
+                  `${teamProfile.squadSize} players, about ${teamProfile.age}`,
+                  SKILL_LEVEL_LABELS[teamProfile.skillLevel].title,
                 ].join(' · ')
-              : 'Chatting with Coach LuchoAI'}
+              : 'Chatting with LuchoAI'}
           </p>
           <div className="flex flex-shrink-0 items-center gap-2">
             <span className="flex items-center gap-1 text-xs text-pitch-dark">
@@ -63,7 +62,7 @@ export default function CoachPage() {
             </button>
           </div>
         </div>
-        <CoachChat providerConfig={providerConfig} playerProfile={playerProfile} />
+        <CoachChat providerConfig={providerConfig} teamProfile={teamProfile} />
       </main>
     </div>
   );

@@ -39,21 +39,21 @@ describe('PrivacyPage', () => {
       'What leaves this device',
       'Visiting the website',
       'You are in charge',
-      'For parents and carers',
+      'Looking after your players',
       'Changes and questions',
       'Delete everything on this device',
     ]);
   });
 
-  it('promises check-ins stay on the device and says what does leave it', () => {
+  it('promises no child’s details are kept and says what does leave the device', () => {
     render(<PrivacyPage />);
-    expect(screen.getByText(/never leave this device and are never sent to the AI/)).toBeVisible();
+    expect(screen.getByText(/no place for a child’s name, photo or any detail/)).toBeVisible();
     const sent = screen.getByRole('region', { name: 'What leaves this device' });
     expect(
-      within(sent).getByText(/the recent messages in the chat and your profile/),
+      within(sent).getByText(/the recent messages in the chat and your team profile/),
     ).toBeVisible();
     expect(
-      within(sent).getByText('wellbeing check-ins, saved plans and Game IQ scores.'),
+      within(sent).getByText('your saved plans.'),
     ).toBeVisible();
   });
 
@@ -91,8 +91,8 @@ describe('PrivacyPage', () => {
     render(<PrivacyPage />);
     const sent = screen.getByRole('region', { name: 'What leaves this device' });
     expect(within(sent).getByText(/free questions and plans go to Google/)).toBeVisible();
-    const parents = screen.getByRole('region', { name: 'For parents and carers' });
-    expect(within(parents).getByText(/needs no grown-up/)).toBeVisible();
+    const parents = screen.getByRole('region', { name: 'Looking after your players' });
+    expect(within(parents).getByText(/needs no account/)).toBeVisible();
   });
 
   it('uses only decorative icons at 28px or larger', () => {
