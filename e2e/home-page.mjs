@@ -192,7 +192,7 @@ for (const vp of [
   await step('the voice speaks while a line plays, and is quiet either side', async () => {
     if (!h264) return;
     // "Then pastes in the AI key. It stays on this device." with a breath on either side.
-    const line = TIMELINE.find((l) => l.id === 'step1-3');
+    const line = TIMELINE.find((l) => l.id === 'step1-2');
     const end = line.start + line.ms / 1000;
     // Listens through Web Audio, by the video's own clock, from just before the line to after it.
     const levels = await video.evaluate(async (v, [from, to]) => {
